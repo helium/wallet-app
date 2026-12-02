@@ -1570,7 +1570,9 @@ export const getAllTransactions = async (
       rows.map(async (tx) => {
         if (!('tokenTransfers' in tx)) return tx
         try {
-          // Enrich the wallet's own transfer, so its details show the token image.
+          // Enrich the wallet's first transfer, or tokenTransfers[0] when the
+          // wallet has none. The details screen shows the image of
+          // tokenTransfers[0] only.
           const walletTransferIndex = tx.tokenTransfers.findIndex(
             (transfer) =>
               transfer.fromUserAccount === address ||

@@ -378,7 +378,6 @@ export default {
       sent: 'Sent {{amount}} {{symbol}}',
       received: 'Received {{amount}} {{symbol}}',
       sentTo: 'Sent {{amount}} {{symbol}} to {{address}}',
-      receivedFrom: 'Received {{amount}} {{symbol}} from {{address}}',
       swapped:
         'Swapped {{spentAmount}} {{spentSymbol}} for {{gotAmount}} {{gotSymbol}}',
       burned: 'Burned {{amount}} {{symbol}}',

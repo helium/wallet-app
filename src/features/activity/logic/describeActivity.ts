@@ -45,7 +45,8 @@ type Transfer = { fromUserAccount: string; toUserAccount: string }
 const involvesWallet = (wallet: string) => (transfer: Transfer) =>
   transfer.fromUserAccount === wallet || transfer.toUserAccount === wallet
 
-// The other party, when every transfer of the wallet has the same one.
+// The other party, when every transfer of the wallet has the same one. No
+// party when any transfer of the wallet is to itself.
 const soleCounterpartyOf = (transfers: Transfer[], wallet: string) => {
   const parties = new Set(
     transfers.map((transfer) =>
@@ -54,6 +55,7 @@ const soleCounterpartyOf = (transfers: Transfer[], wallet: string) => {
         : transfer.fromUserAccount,
     ),
   )
+  if (parties.has(wallet)) return undefined
   const [party] = parties
   return parties.size === 1 && party ? party : undefined
 }
@@ -108,10 +110,17 @@ const solTransferOf = (tx: EnrichedTransaction, wallet: string) => {
   const total =
     transfers.reduce((sum, { amount }) => sum + amount, 0) / LAMPORTS_PER_SOL
   if (!Number.isFinite(total)) return undefined
+  // A token account that a token transfer of this row names is not a wallet,
+  // so it does not name the other party.
+  const counterparty = soleCounterpartyOf(transfers, wallet)
+  const isTokenAccount = tx.tokenTransfers.some(
+    ({ fromTokenAccount, toTokenAccount }) =>
+      counterparty === fromTokenAccount || counterparty === toTokenAccount,
+  )
   return {
     from: first.fromUserAccount,
     to: first.toUserAccount,
-    counterparty: soleCounterpartyOf(transfers, wallet),
+    counterparty: isTokenAccount ? undefined : counterparty,
     amount: formatAmount(total, SOL_DECIMALS),
     symbol: 'SOL',
     burned: false,
@@ -156,10 +165,29 @@ const swapOf = (tx: EnrichedTransaction, wallet: string) => {
   const spent = changes.filter(({ raw }) => raw < 0)
   const got = changes.filter(({ raw }) => raw > 0)
   // A swap can pay out or take in native SOL, not wSOL. Count native SOL only
-  // for the side the tokens leave empty: it also carries rent and tips.
+  // for the side the tokens leave empty: it also carries tips. Rent of the
+  // wallet's own token accounts does not count.
   if (!changes.some(({ mint }) => mint === SOL_MINT)) {
+    const ownTokenAccounts = new Set(
+      tx.tokenTransfers.flatMap(
+        ({
+          fromUserAccount,
+          toUserAccount,
+          fromTokenAccount,
+          toTokenAccount,
+        }) => [
+          ...(fromUserAccount === wallet ? [fromTokenAccount] : []),
+          ...(toUserAccount === wallet ? [toTokenAccount] : []),
+        ],
+      ),
+    )
     const raw = tx.nativeTransfers
       .filter(involvesWallet(wallet))
+      .filter(
+        ({ fromUserAccount, toUserAccount }) =>
+          !ownTokenAccounts.has(fromUserAccount) &&
+          !ownTokenAccounts.has(toUserAccount),
+      )
       .reduce(
         (sum, { fromUserAccount, toUserAccount, amount }) =>
           sum +
@@ -167,6 +195,7 @@ const swapOf = (tx: EnrichedTransaction, wallet: string) => {
           (fromUserAccount === wallet ? amount : 0),
         0,
       )
+    if (!Number.isFinite(raw)) return undefined
     const sol = { mint: SOL_MINT, raw, decimals: SOL_DECIMALS }
     if (!spent.length && raw < 0) spent.push(sol)
     if (!got.length && raw > 0) got.push(sol)
@@ -201,15 +230,11 @@ export const describeActivity = (
       if (direction === 'unknown') return ''
       if (transfer.burned)
         return t('activityScreen.descriptions.burned', { amount, symbol })
-      const address = transfer.counterparty
+      // A received row never names the sender, so a poisoned look-alike
+      // address cannot reach the activity list.
       if (direction === 'received')
-        return address
-          ? t('activityScreen.descriptions.receivedFrom', {
-              amount,
-              symbol,
-              address,
-            })
-          : t('activityScreen.descriptions.received', { amount, symbol })
+        return t('activityScreen.descriptions.received', { amount, symbol })
+      const address = transfer.counterparty
       return address
         ? t('activityScreen.descriptions.sentTo', { amount, symbol, address })
         : t('activityScreen.descriptions.sent', { amount, symbol })

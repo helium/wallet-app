@@ -22,7 +22,8 @@ import { useTranslation } from 'react-i18next'
 import { Linking, ScrollView } from 'react-native'
 import { useCreateExplorerUrl } from '../../constants/urls'
 import { EnrichedTransaction } from '../../types/solana'
-import { ellipsizeAddress, solAddressIsValid } from '../../utils/accountUtils'
+import { ellipsizeAddress } from '../../utils/accountUtils'
+import { displayDescription } from './logic/displayDescription'
 import AddressActivityItem from './AddressActivityItem'
 import { ActivityStackParamList } from './activityTypes'
 
@@ -272,22 +273,7 @@ const ActivityDetailsScreen = () => {
     // compressedNFTDescription
     // Custom description that ellipsizes the address
     if (enrichedTx.description) {
-      const customDescription = enrichedTx.description
-        ?.split(' ')
-        .map((word) => {
-          // Remove addresses
-          if (solAddressIsValid(word)) {
-            return ''
-          }
-          return word
-        })
-        .join(' ')
-        .trim()
-
-      // capitalize first letter of description
-      return `${customDescription
-        .charAt(0)
-        .toUpperCase()}${customDescription.slice(1)}`
+      return displayDescription(enrichedTx.description)
     }
 
     if (enrichedTx.transactionError || confirmedSig.err) {

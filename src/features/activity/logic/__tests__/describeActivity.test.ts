@@ -105,6 +105,9 @@ const amountOf = (amount: number, maximumFractionDigits: number) =>
   amount.toLocaleString(undefined, { maximumFractionDigits })
 
 const LAMPORTS = 1e9
+const HNT_MINT = 'hntyVP6YFm1Hg25TN9WGLqM12b8TQmcknKrdu1oxWux'
+const WSOL_MINT = 'So11111111111111111111111111111111111111112'
+const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 
 describe('describeActivity', () => {
   it('describes a reward claim with the claimed amount', async () => {
@@ -125,7 +128,67 @@ describe('describeActivity', () => {
       `Sent ${amountOf(0.57264314, 8)} HNT to ${REWARD_RECIPIENT}`,
     )
     expect(describeFor(tx, REWARD_RECIPIENT)).toBe(
-      `Received ${amountOf(0.57264314, 8)} HNT from ${REWARD_SENDER}`,
+      `Received ${amountOf(0.57264314, 8)} HNT`,
+    )
+    expect(describeFor(tx, REWARD_RECIPIENT)).not.toContain(REWARD_SENDER)
+  })
+
+  it('never names the wallet as the other party of a self-send', async () => {
+    const tx = withHntMetadata(await rowFor(REWARD_CLAIM))
+    const selfSend = {
+      ...tx,
+      type: 'TRANSFER',
+      tokenTransfers: tx.tokenTransfers.map((transfer) => ({
+        ...transfer,
+        fromUserAccount: REWARD_SENDER,
+        toUserAccount: REWARD_SENDER,
+      })),
+    }
+
+    expect(describeFor(selfSend, REWARD_SENDER)).toBe(
+      `Sent ${amountOf(0.57264314, 8)} HNT`,
+    )
+  })
+
+  it('names no party when a self transfer of the wallet sits beside a send', async () => {
+    const tx = withHntMetadata(await rowFor(REWARD_CLAIM))
+    const [reward] = tx.tokenTransfers
+    const selfAndSend = {
+      ...tx,
+      type: 'TRANSFER',
+      tokenTransfers: [
+        {
+          ...reward,
+          fromUserAccount: REWARD_SENDER,
+          toUserAccount: REWARD_SENDER,
+          tokenAmount: 3,
+        },
+        reward,
+      ],
+    }
+
+    const text = describeFor(selfAndSend, REWARD_SENDER)
+
+    expect(text).toBe(`Sent ${amountOf(3.57264314, 8)} HNT`)
+    expect(text).not.toContain(REWARD_RECIPIENT)
+  })
+
+  it('does not name a token account of the row as the other party of a SOL transfer', async () => {
+    const tx = { ...(await rowFor(REWARD_CLAIM)), type: 'TRANSFER' }
+    const [reward] = tx.tokenTransfers
+    const rent = {
+      ...tx,
+      nativeTransfers: [
+        {
+          fromUserAccount: CNFT_OLD_OWNER,
+          toUserAccount: reward.toTokenAccount,
+          amount: 1,
+        },
+      ],
+    }
+
+    expect(describeFor(rent, CNFT_OLD_OWNER)).toBe(
+      `Sent ${amountOf(0.000000001, 9)} SOL`,
     )
   })
 
@@ -210,6 +273,25 @@ describe('describeActivity', () => {
     }
 
     expect(describeFor(tx, REWARD_SENDER)).toBe('')
+  })
+
+  it('does not name the source token account of the row as the other party of a SOL transfer', async () => {
+    const tx = { ...(await rowFor(REWARD_CLAIM)), type: 'TRANSFER' }
+    const [reward] = tx.tokenTransfers
+    const rent = {
+      ...tx,
+      nativeTransfers: [
+        {
+          fromUserAccount: CNFT_OLD_OWNER,
+          toUserAccount: reward.fromTokenAccount,
+          amount: 1,
+        },
+      ],
+    }
+
+    expect(describeFor(rent, CNFT_OLD_OWNER)).toBe(
+      `Sent ${amountOf(0.000000001, 9)} SOL`,
+    )
   })
 
   it('gives a SOL transfer whose amount is not a number no description', async () => {
@@ -358,7 +440,7 @@ describe('describeActivity', () => {
     }
 
     expect(describeFor(tx, CNFT_OLD_OWNER)).toBe(
-      `Received ${amountOf(0.000000001, 9)} SOL from ${CNFT_NEW_OWNER}`,
+      `Received ${amountOf(0.000000001, 9)} SOL`,
     )
   })
 
@@ -553,6 +635,155 @@ describe('describeActivity', () => {
       expect(await describeSwap(UNKNOWN_MINT_TO_SOL)).toBe('')
     })
 
+    it('never reads rent of the wallet own token account as SOL got', async () => {
+      const tx = await rowFor(HNT_TO_USDC.signature)
+      const hntSends = tx.tokenTransfers.filter(
+        ({ mint, fromUserAccount }) =>
+          mint === HNT_MINT && fromUserAccount === HNT_TO_USDC.wallet,
+      )
+      const refund = {
+        ...tx,
+        tokenTransfers: hntSends,
+        nativeTransfers: [
+          {
+            fromUserAccount: hntSends[0].fromTokenAccount,
+            toUserAccount: HNT_TO_USDC.wallet,
+            amount: 2039280,
+          },
+        ],
+      }
+
+      expect(describeFor(refund, HNT_TO_USDC.wallet)).toBe('')
+    })
+
+    it('keeps the SOL got of a sponsored swap without the rent refund', async () => {
+      const tx = await rowFor(SPONSORED_HNT_TO_SOL.signature)
+      const hntSend = tx.tokenTransfers.find(
+        ({ fromUserAccount }) =>
+          fromUserAccount === SPONSORED_HNT_TO_SOL.wallet,
+      )
+      const withRefund = {
+        ...tx,
+        nativeTransfers: [
+          ...tx.nativeTransfers,
+          {
+            fromUserAccount: hntSend?.fromTokenAccount ?? '',
+            toUserAccount: SPONSORED_HNT_TO_SOL.wallet,
+            amount: 2039280,
+          },
+        ],
+      }
+
+      expect(describeFor(withRefund, SPONSORED_HNT_TO_SOL.wallet)).toBe(
+        `Swapped ${amountOf(25.25798087, 8)} HNT for ${amountOf(
+          0.075247653,
+          9,
+        )} SOL`,
+      )
+    })
+
+    it('keeps rent for the token account the wallet gets into out of the SOL spent', async () => {
+      const tx = await rowFor(HNT_TO_USDC.signature)
+      const usdcIn = tx.tokenTransfers.filter(
+        ({ mint, toUserAccount }) =>
+          mint === USDC_MINT && toUserAccount === HNT_TO_USDC.wallet,
+      )
+      const solToUsdc = {
+        ...tx,
+        tokenTransfers: usdcIn,
+        nativeTransfers: [
+          {
+            fromUserAccount: HNT_TO_USDC.wallet,
+            toUserAccount: CNFT_NEW_OWNER,
+            amount: LAMPORTS,
+          },
+          {
+            fromUserAccount: HNT_TO_USDC.wallet,
+            toUserAccount: usdcIn[0].toTokenAccount,
+            amount: 2039280,
+          },
+        ],
+      }
+
+      const usdcGot = usdcIn.reduce(
+        (sum, { tokenAmount }) => sum + tokenAmount,
+        0,
+      )
+
+      expect(describeFor(solToUsdc, HNT_TO_USDC.wallet)).toBe(
+        `Swapped ${amountOf(1, 9)} SOL for ${amountOf(usdcGot, 6)} USDC`,
+      )
+    })
+
+    it('gives a swap whose native SOL is not a number no description', async () => {
+      const tx = await rowFor(SPONSORED_HNT_TO_SOL.signature)
+      const notFinite = {
+        ...tx,
+        nativeTransfers: [
+          ...tx.nativeTransfers,
+          {
+            fromUserAccount: CNFT_NEW_OWNER,
+            toUserAccount: SPONSORED_HNT_TO_SOL.wallet,
+            amount: Infinity,
+          },
+        ],
+      }
+
+      expect(describeFor(notFinite, SPONSORED_HNT_TO_SOL.wallet)).toBe('')
+    })
+
+    it('counts native SOL only for a side the tokens leave empty', async () => {
+      const tx = await rowFor(HNT_TO_USDC.signature)
+      const withTip = {
+        ...tx,
+        tokenTransfers: tx.tokenTransfers.filter(
+          ({ mint }) => mint !== WSOL_MINT,
+        ),
+        nativeTransfers: [
+          {
+            fromUserAccount: HNT_TO_USDC.wallet,
+            toUserAccount: CNFT_NEW_OWNER,
+            amount: 1000,
+          },
+        ],
+      }
+
+      expect(describeFor(withTip, HNT_TO_USDC.wallet)).toBe(
+        `Swapped ${amountOf(5, 8)} HNT for ${amountOf(1.253699, 6)} USDC`,
+      )
+    })
+
+    it('gives a swap whose mint has two decimals no description', async () => {
+      const tx = await rowFor(HNT_TO_USDC.signature)
+      const hntSend = tx.tokenTransfers.find(
+        ({ mint, fromUserAccount }) =>
+          mint === HNT_MINT && fromUserAccount === HNT_TO_USDC.wallet,
+      )
+      const twoDecimals = {
+        ...tx,
+        tokenTransfers: [
+          ...tx.tokenTransfers,
+          ...(hntSend ? [{ ...hntSend, decimals: 6 }] : []),
+        ],
+      }
+
+      expect(describeFor(twoDecimals, HNT_TO_USDC.wallet)).toBe('')
+    })
+
+    it('gives a swap whose amount is not a number no description', async () => {
+      const tx = await rowFor(HNT_TO_USDC.signature)
+      const notFinite = {
+        ...tx,
+        tokenTransfers: tx.tokenTransfers.map((transfer) =>
+          transfer.mint === HNT_MINT
+            ? { ...transfer, decimals: 400 }
+            : transfer,
+        ),
+      }
+
+      expect(describeFor(notFinite, HNT_TO_USDC.wallet)).toBe('')
+    })
+
     it('gives a failed swap no description', async () => {
       const tx = {
         ...(await rowFor(HNT_TO_USDC.signature)),
@@ -582,7 +813,7 @@ describe('describeActivity', () => {
     }
 
     expect(describeFor(tx, REWARD_RECIPIENT)).toBe(
-      `Received ${amountOf(0.000000001, 9)} SOL from ${REWARD_SENDER}`,
+      `Received ${amountOf(0.000000001, 9)} SOL`,
     )
     expect(describeFor(tx, REWARD_RECIPIENT)).not.toMatch(/e-/)
   })
