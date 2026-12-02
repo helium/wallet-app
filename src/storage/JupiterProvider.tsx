@@ -17,13 +17,10 @@ type QuoteGetRequest = {
 interface IJupiterContextState {
   loading: boolean
   error: unknown
-  routes?: QuoteResponse
 
   getRoute: (opts: QuoteGetRequest) => Promise<QuoteResponse | undefined>
-  getSwapTx: (
-    routesIn?: QuoteResponse,
-  ) => Promise<VersionedTransaction | undefined>
-  getSwapTransactionData: (routesIn?: QuoteResponse) => Promise<TransactionData>
+  getSwapTx: (quote: QuoteResponse) => Promise<VersionedTransaction | undefined>
+  getSwapTransactionData: (quote: QuoteResponse) => Promise<TransactionData>
 }
 
 const JupiterContext = createContext<IJupiterContextState | null>(null)
@@ -40,7 +37,6 @@ export const JupiterProvider: React.FC<React.PropsWithChildren> = ({
     mutateAsync: fetchQuote,
     isPending,
     error,
-    data: routes,
   } = useMutation({
     mutationFn: async (opts: QuoteGetRequest) => {
       return client.swap.getQuote({
@@ -52,27 +48,24 @@ export const JupiterProvider: React.FC<React.PropsWithChildren> = ({
     },
   })
 
-  // Get swap transaction data using oRPC client
+  // Get swap transaction data using oRPC client. The caller passes the quote:
+  // the latest fetched quote can be a reversed "you receive" price quote.
   const getSwapTransactionData = useCallback(
-    async (routesIn?: QuoteResponse): Promise<TransactionData> => {
-      const chosenQuote = routesIn || routes
-      if (!chosenQuote) throw new Error(t('errors.swap.routes'))
+    async (quote: QuoteResponse): Promise<TransactionData> => {
       if (!wallet) throw new Error(t('errors.account'))
 
       return client.swap.getInstructions({
-        quoteResponse: chosenQuote,
+        quoteResponse: quote,
         userPublicKey: wallet.toBase58(),
       })
     },
-    [routes, wallet, client, t],
+    [wallet, client, t],
   )
 
   // Get swap transaction (returns first VersionedTransaction for backwards compatibility)
   const getSwapTx = useCallback(
-    async (
-      routesIn?: QuoteResponse,
-    ): Promise<VersionedTransaction | undefined> => {
-      const txnData = await getSwapTransactionData(routesIn)
+    async (quote: QuoteResponse): Promise<VersionedTransaction | undefined> => {
+      const txnData = await getSwapTransactionData(quote)
 
       if (!txnData.transactions.length) throw new Error(t('errors.swap.tx'))
 
@@ -94,12 +87,11 @@ export const JupiterProvider: React.FC<React.PropsWithChildren> = ({
     () => ({
       loading: isPending,
       error,
-      routes,
       getRoute,
       getSwapTx,
       getSwapTransactionData,
     }),
-    [isPending, error, routes, getRoute, getSwapTx, getSwapTransactionData],
+    [isPending, error, getRoute, getSwapTx, getSwapTransactionData],
   )
 
   return (

@@ -17,6 +17,7 @@ import TextInput from '@components/TextInput'
 import TextTransform from '@components/TextTransform'
 import TokenSelector, { TokenSelectorRef } from '@components/TokenSelector'
 import TouchableOpacityBox from '@components/TouchableOpacityBox'
+import type { QuoteResponse } from '@helium/blockchain-api'
 import {
   useMint,
   useOwnedAmount,
@@ -72,6 +73,7 @@ import { Edge } from 'react-native-safe-area-context'
 import { useSolana } from '../../solana/SolanaProvider'
 import { solAddressIsValid } from '../../utils/accountUtils'
 import SwapItem from './SwapItem'
+import { forwardQuote } from './logic/forwardQuote'
 import { quoteBalance } from './logic/quoteBalance'
 import { isQuoteExpiredError } from './logic/quoteExpired'
 import { swapRoute } from './logic/swapRoute'
@@ -127,6 +129,9 @@ const SwapScreen = () => {
   const [isRecipientOpen, setRecipientOpen] = useState(false)
   const { visibleTokens } = useVisibleTokens()
   const { loading, error: jupiterError, getRoute, getSwapTx } = useJupiter()
+  // The last input-to-output quote. A "you receive" entry fetches a reversed
+  // quote to price the input, so the swap must not use the latest quote.
+  const forwardQuoteRef = useRef<QuoteResponse | undefined>(undefined)
   const { price, loading: loadingPrice } = useTreasuryPrice(
     inputMint,
     inputAmount,
@@ -489,6 +494,7 @@ const SwapScreen = () => {
           outputMint: output.toBase58(),
           slippageBps,
         })
+        forwardQuoteRef.current = route
 
         if (!route) {
           setRouteNotFound(true)
@@ -692,7 +698,14 @@ const SwapScreen = () => {
             recipientAddr,
           )
         } else {
-          const swapTxn = await getSwapTx()
+          const quote = forwardQuote({
+            quote: forwardQuoteRef.current,
+            inputMint,
+            outputMint,
+          })
+          if (!quote) throw new Error(t('errors.swap.routes'))
+
+          const swapTxn = await getSwapTx(quote)
 
           if (!swapTxn) {
             throw new Error(t('errors.swap.tx'))
