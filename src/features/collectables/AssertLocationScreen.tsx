@@ -67,6 +67,7 @@ import {
   CollectableNavigationProp,
   CollectableStackParamList,
 } from './collectablesTypes'
+import { resolveAssertCenter } from './logic/assertCenter'
 
 type Route = RouteProp<CollectableStackParamList, 'AssertLocationScreen'>
 
@@ -282,6 +283,11 @@ const AssertLocationScreen = () => {
       setAsserting(true)
       try {
         hideElevGain()
+        const map = mapRef.current
+        const center = await resolveAssertCenter({
+          getCenter: map ? () => map.getCenter() : undefined,
+          fallback: mapCenter,
+        })
         if (collectable.ownership.owner.toString() !== wallet.toBase58()) {
           throw new Error(t('assertLocationScreen.error.wrongOwner'))
         }
@@ -318,8 +324,8 @@ const AssertLocationScreen = () => {
         await submitUpdateEntityInfo({
           type,
           entityKey,
-          lng: mapCenter[0],
-          lat: mapCenter[1],
+          lng: center[0],
+          lat: center[1],
           elevation,
           decimalGain: gain,
           payer: isPayer ? wallet.toBase58() : undefined,
