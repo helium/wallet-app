@@ -97,8 +97,17 @@ const withHntMetadata = (tx: EnrichedTransaction): EnrichedTransaction => ({
   })),
 })
 
-const describeFor = (tx: EnrichedTransaction, wallet: string) =>
-  describeActivity(tx, wallet, i18n.t)
+const describeFor = (
+  tx: EnrichedTransaction,
+  wallet: string,
+  nameOf?: (address: string) => string | undefined,
+) => describeActivity(tx, wallet, i18n.t, nameOf)
+
+// The row as the wallet signed it.
+const signedBy = <T extends EnrichedTransaction>(tx: T, wallet: string): T => ({
+  ...tx,
+  signers: [wallet],
+})
 
 // An amount as the current locale writes it, so the tests pass in any locale.
 const amountOf = (amount: number, maximumFractionDigits: number) =>
@@ -124,13 +133,78 @@ describe('describeActivity', () => {
       type: 'TRANSFER',
     }
 
-    expect(describeFor(tx, REWARD_SENDER)).toBe(
+    expect(describeFor(signedBy(tx, REWARD_SENDER), REWARD_SENDER)).toBe(
       `Sent ${amountOf(0.57264314, 8)} HNT to ${REWARD_RECIPIENT}`,
     )
     expect(describeFor(tx, REWARD_RECIPIENT)).toBe(
       `Received ${amountOf(0.57264314, 8)} HNT`,
     )
     expect(describeFor(tx, REWARD_RECIPIENT)).not.toContain(REWARD_SENDER)
+  })
+
+  it('names the payee of a send only when the wallet signed it', async () => {
+    const tx = {
+      ...withHntMetadata(await rowFor(REWARD_CLAIM)),
+      type: 'TRANSFER',
+    }
+    const noSigners = { ...tx, signers: undefined }
+    const sent = `Sent ${amountOf(0.57264314, 8)} HNT`
+
+    expect(describeFor(signedBy(tx, REWARD_SENDER), REWARD_SENDER)).toBe(
+      `${sent} to ${REWARD_RECIPIENT}`,
+    )
+    expect(describeFor(signedBy(tx, REWARD_RECIPIENT), REWARD_SENDER)).toBe(
+      sent,
+    )
+    expect(
+      describeFor(noSigners as unknown as EnrichedTransaction, REWARD_SENDER),
+    ).toBe(sent)
+  })
+
+  it('names a contact by its name on a send the wallet signed', async () => {
+    const tx = {
+      ...withHntMetadata(await rowFor(REWARD_CLAIM)),
+      type: 'TRANSFER',
+    }
+    const nameOf = (address: string) =>
+      address === REWARD_RECIPIENT ? 'Alice' : undefined
+    const sent = `Sent ${amountOf(0.57264314, 8)} HNT`
+
+    expect(
+      describeFor(signedBy(tx, REWARD_SENDER), REWARD_SENDER, nameOf),
+    ).toBe(`${sent} to Alice`)
+    expect(describeFor(tx, REWARD_SENDER, nameOf)).toBe(sent)
+  })
+
+  it('names the sender of a receipt only by its contact name', async () => {
+    const tx = {
+      ...withHntMetadata(await rowFor(REWARD_CLAIM)),
+      type: 'TRANSFER',
+    }
+    const received = `Received ${amountOf(0.57264314, 8)} HNT`
+
+    expect(
+      describeFor(tx, REWARD_RECIPIENT, (address) =>
+        address === REWARD_SENDER ? 'Alice' : undefined,
+      ),
+    ).toBe(`${received} from Alice`)
+    expect(describeFor(tx, REWARD_RECIPIENT, () => undefined)).toBe(received)
+  })
+
+  it('writes a contact name as saved, with no HTML escapes', async () => {
+    const tx = {
+      ...withHntMetadata(await rowFor(REWARD_CLAIM)),
+      type: 'TRANSFER',
+    }
+    const nameOf = () => "Bob's <Ledger> & Co"
+    const amount = amountOf(0.57264314, 8)
+
+    expect(
+      describeFor(signedBy(tx, REWARD_SENDER), REWARD_SENDER, nameOf),
+    ).toBe(`Sent ${amount} HNT to Bob's <Ledger> & Co`)
+    expect(describeFor(tx, REWARD_RECIPIENT, nameOf)).toBe(
+      `Received ${amount} HNT from Bob's <Ledger> & Co`,
+    )
   })
 
   it('never names the wallet as the other party of a self-send', async () => {
@@ -145,7 +219,7 @@ describe('describeActivity', () => {
       })),
     }
 
-    expect(describeFor(selfSend, REWARD_SENDER)).toBe(
+    expect(describeFor(signedBy(selfSend, REWARD_SENDER), REWARD_SENDER)).toBe(
       `Sent ${amountOf(0.57264314, 8)} HNT`,
     )
   })
@@ -167,7 +241,10 @@ describe('describeActivity', () => {
       ],
     }
 
-    const text = describeFor(selfAndSend, REWARD_SENDER)
+    const text = describeFor(
+      signedBy(selfAndSend, REWARD_SENDER),
+      REWARD_SENDER,
+    )
 
     expect(text).toBe(`Sent ${amountOf(3.57264314, 8)} HNT`)
     expect(text).not.toContain(REWARD_RECIPIENT)
@@ -187,7 +264,7 @@ describe('describeActivity', () => {
       ],
     }
 
-    expect(describeFor(rent, CNFT_OLD_OWNER)).toBe(
+    expect(describeFor(signedBy(rent, CNFT_OLD_OWNER), CNFT_OLD_OWNER)).toBe(
       `Sent ${amountOf(0.000000001, 9)} SOL`,
     )
   })
@@ -250,7 +327,9 @@ describe('describeActivity', () => {
       })),
     }
 
-    expect(describeFor(tx, REWARD_SENDER)).toBe(`Sent ${amountOf(6, 9)} SOL`)
+    expect(describeFor(signedBy(tx, REWARD_SENDER), REWARD_SENDER)).toBe(
+      `Sent ${amountOf(6, 9)} SOL`,
+    )
   })
 
   it('gives SOL transfers in both directions for the wallet no description', async () => {
@@ -289,7 +368,7 @@ describe('describeActivity', () => {
       ],
     }
 
-    expect(describeFor(rent, CNFT_OLD_OWNER)).toBe(
+    expect(describeFor(signedBy(rent, CNFT_OLD_OWNER), CNFT_OLD_OWNER)).toBe(
       `Sent ${amountOf(0.000000001, 9)} SOL`,
     )
   })
@@ -454,6 +533,16 @@ describe('describeActivity', () => {
     expect(describeFor(tx, CNFT_NEW_OWNER)).toBe('')
   })
 
+  it('gives a cNFT transfer with no known source and no signers no description', async () => {
+    const tx = {
+      ...(await rowFor(CNFT_TRANSFER)),
+      events: {},
+      signers: undefined,
+    } as unknown as EnrichedTransaction
+
+    expect(describeFor(tx, CNFT_NEW_OWNER)).toBe('')
+  })
+
   it('describes a SOL transfer from the transfer of the wallet', async () => {
     const tx = {
       ...(await rowFor(REWARD_CLAIM)),
@@ -473,7 +562,7 @@ describe('describeActivity', () => {
       ],
     }
 
-    expect(describeFor(tx, REWARD_SENDER)).toBe(
+    expect(describeFor(signedBy(tx, REWARD_SENDER), REWARD_SENDER)).toBe(
       `Sent ${amountOf(0.000000001, 9)} SOL to ${REWARD_RECIPIENT}`,
     )
   })

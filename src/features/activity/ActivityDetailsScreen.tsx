@@ -23,9 +23,9 @@ import { Linking, ScrollView } from 'react-native'
 import { useCreateExplorerUrl } from '../../constants/urls'
 import { EnrichedTransaction } from '../../types/solana'
 import { ellipsizeAddress } from '../../utils/accountUtils'
-import { displayDescription } from './logic/displayDescription'
 import AddressActivityItem from './AddressActivityItem'
 import { ActivityStackParamList } from './activityTypes'
+import { useActivityDescription } from './useActivityDescription'
 
 type Route = RouteProp<ActivityStackParamList, 'ActivityDetailsScreen'>
 
@@ -252,6 +252,8 @@ const ActivityDetailsScreen = () => {
       : t('activityScreen.enrichedTransactionTypes.UNKNOWN')
   }, [i18n, t, transaction])
 
+  const activityDescription = useActivityDescription(transaction)
+
   const description = useMemo(() => {
     const enrichedTx = transaction as EnrichedTransaction
     const confirmedSig = transaction as ConfirmedSignatureInfo
@@ -270,18 +272,14 @@ const ActivityDetailsScreen = () => {
       }
     }
 
-    // compressedNFTDescription
-    // Custom description that ellipsizes the address
-    if (enrichedTx.description) {
-      return displayDescription(enrichedTx.description)
-    }
+    if (activityDescription) return activityDescription
 
     if (enrichedTx.transactionError || confirmedSig.err) {
       return t('generic.error')
     }
 
     return t('activityScreen.transactionSuccessful')
-  }, [t, transaction])
+  }, [activityDescription, t, transaction])
 
   const handleOpenExplorer = useCallback(async () => {
     const url = createExplorerUrl('txn', transaction.signature)

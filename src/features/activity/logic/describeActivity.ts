@@ -30,7 +30,7 @@ const directionOf = (
 ): Direction => {
   if (from === wallet) return 'sent'
   if (to === wallet) return 'received'
-  if (!from && tx.signers.includes(wallet)) return 'sent'
+  if (!from && tx.signers?.includes(wallet)) return 'sent'
   return 'unknown'
 }
 
@@ -208,12 +208,18 @@ const swapOf = (tx: EnrichedTransaction, wallet: string) => {
   return { spent: legOf(spent[0]), got: legOf(got[0]) }
 }
 
+// A contact name is the user's own text: React Native shows it as is, so it
+// gets no HTML escapes.
+const AS_TEXT = { interpolation: { escapeValue: false } }
+
 // The row description, built from the activity type and the current wallet.
-// An empty string lets the row fall back to Success / Error.
+// nameOf gives the address-book name of an address. An empty string lets the
+// row fall back to Success / Error.
 export const describeActivity = (
   tx: EnrichedTransaction,
   wallet: string,
   t: TFunction,
+  nameOf: (address: string) => string | undefined = () => undefined,
 ): string => {
   if (tx.transactionError) return ''
   switch (tx.type) {
@@ -230,13 +236,30 @@ export const describeActivity = (
       if (direction === 'unknown') return ''
       if (transfer.burned)
         return t('activityScreen.descriptions.burned', { amount, symbol })
-      // A received row never names the sender, so a poisoned look-alike
-      // address cannot reach the activity list.
-      if (direction === 'received')
-        return t('activityScreen.descriptions.received', { amount, symbol })
-      const address = transfer.counterparty
-      return address
-        ? t('activityScreen.descriptions.sentTo', { amount, symbol, address })
+      // A received row names the sender only by its contact name, so a
+      // poisoned look-alike address cannot reach the activity list.
+      if (direction === 'received') {
+        const name = transfer.counterparty && nameOf(transfer.counterparty)
+        return name
+          ? t('activityScreen.descriptions.receivedFrom', {
+              amount,
+              symbol,
+              name,
+              ...AS_TEXT,
+            })
+          : t('activityScreen.descriptions.received', { amount, symbol })
+      }
+      // Only a send the wallet signed names the payee.
+      const payee = tx.signers?.includes(wallet)
+        ? transfer.counterparty
+        : undefined
+      return payee
+        ? t('activityScreen.descriptions.sentTo', {
+            amount,
+            symbol,
+            name: nameOf(payee) ?? payee,
+            ...AS_TEXT,
+          })
         : t('activityScreen.descriptions.sent', { amount, symbol })
     }
     case 'SWAP': {
