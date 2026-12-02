@@ -26,8 +26,7 @@ import ButtonPressable from '@components/ButtonPressable'
 import AccountIcon from '@components/AccountIcon'
 import useAlert from '@hooks/useAlert'
 import CloseButton from '@components/CloseButton'
-import { solAddressIsValid, accountNetType } from '@utils/accountUtils'
-import { heliumAddressFromSolAddress } from '@helium/spl-utils'
+import { solAddressIsValid } from '@utils/accountUtils'
 import { useDebounce } from 'use-debounce'
 import { fetchDomainOwner } from '@utils/getDomainOwner'
 import { HomeNavigationProp } from '../home/homeTypes'
@@ -38,6 +37,7 @@ import {
 } from './addressBookTypes'
 import { useAppStorage } from '../../storage/AppStorageProvider'
 import AddressExtra from './AddressExtra'
+import { addressHeldByOther, contactFromForm } from './contactFromForm'
 import { CSAccount } from '../../storage/cloudStorage'
 import { useSolana } from '../../solana/SolanaProvider'
 
@@ -57,7 +57,8 @@ const ContactDetails = ({ action, contact }: Props) => {
   const addressBookNav = useNavigation<AddressBookNavigationProp>()
   const route = useRoute<Route>()
   const { backgroundStyle } = useOpacity('surface', keyboardShown ? 0.85 : 0.4)
-  const { addContact, editContact, deleteContact } = useAccountStorage()
+  const { addContact, editContact, deleteContact, contacts } =
+    useAccountStorage()
   const [nickname, setNickname] = useState(contact?.alias || '')
   const [address, setAddress] = useState('')
   const nicknameInput = useRef<RNTextInput | null>(null)
@@ -109,16 +110,7 @@ const ContactDetails = ({ action, contact }: Props) => {
   const isEditingContact = useMemo(() => action === 'edit', [action])
 
   const handleCreateNewContact = useCallback(() => {
-    let solanaAddress = ''
-
-    solanaAddress = address
-
-    addContact({
-      address: heliumAddressFromSolAddress(solanaAddress),
-      solanaAddress,
-      alias: nickname,
-      netType: accountNetType(address),
-    })
+    addContact(contactFromForm(address, nickname))
     addressBookNav.goBack()
   }, [addContact, address, addressBookNav, nickname])
 
@@ -127,19 +119,15 @@ const ContactDetails = ({ action, contact }: Props) => {
       title: t('editContact.deleteConfirmTitle'),
       message: t('editContact.deleteConfirmMessage', { alias: nickname }),
     })
-    if (decision) {
-      deleteContact(address)
+    if (decision && contact) {
+      deleteContact(contact.address)
       addressBookNav.goBack()
     }
-  }, [address, addressBookNav, deleteContact, nickname, showOKCancelAlert, t])
+  }, [contact, addressBookNav, deleteContact, nickname, showOKCancelAlert, t])
 
   const handleSaveNewContact = useCallback(() => {
     if (!contact) return
-    editContact(contact.address, {
-      address,
-      alias: nickname,
-      netType: accountNetType(address),
-    })
+    editContact(contact.address, contactFromForm(address, nickname))
     addressBookNav.goBack()
   }, [contact, editContact, nickname, address, addressBookNav])
 
@@ -172,6 +160,11 @@ const ContactDetails = ({ action, contact }: Props) => {
   const addressIsValid = useMemo(() => {
     return solAddressIsValid(address)
   }, [address])
+
+  const addressTaken = useMemo(
+    () => addressHeldByOther(contacts, address, contact),
+    [address, contact, contacts],
+  )
 
   return (
     <SafeAreaBox
@@ -287,7 +280,7 @@ const ContactDetails = ({ action, contact }: Props) => {
               marginTop="xxxl"
               marginHorizontal="xl"
               title={t('addNewContact.addContact')}
-              disabled={!addressIsValid || !nickname}
+              disabled={!addressIsValid || !nickname || addressTaken}
               onPress={handleCreateNewContact}
               marginBottom="l"
             />
@@ -326,7 +319,9 @@ const ContactDetails = ({ action, contact }: Props) => {
                 disabled={
                   !addressIsValid ||
                   !nickname ||
-                  (nickname === contact?.alias && address === contact?.address)
+                  addressTaken ||
+                  (nickname === contact?.alias &&
+                    address === contact?.solanaAddress)
                 }
                 onPress={handleSaveNewContact}
               />
