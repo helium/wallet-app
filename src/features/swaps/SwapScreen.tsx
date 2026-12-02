@@ -17,7 +17,6 @@ import TextInput from '@components/TextInput'
 import TextTransform from '@components/TextTransform'
 import TokenSelector, { TokenSelectorRef } from '@components/TokenSelector'
 import TouchableOpacityBox from '@components/TouchableOpacityBox'
-import type { QuoteResponse } from '@helium/blockchain-api'
 import {
   useMint,
   useOwnedAmount,
@@ -73,9 +72,15 @@ import { Edge } from 'react-native-safe-area-context'
 import { useSolana } from '../../solana/SolanaProvider'
 import { solAddressIsValid } from '../../utils/accountUtils'
 import SwapItem from './SwapItem'
-import { forwardQuote } from './logic/forwardQuote'
+import {
+  ForwardRoute,
+  forwardQuote,
+  inputPriceRequest,
+  toForwardRoute,
+} from './logic/forwardQuote'
 import { quoteBalance } from './logic/quoteBalance'
-import { isQuoteExpiredError } from './logic/quoteExpired'
+import { handleSwapError } from './logic/quoteExpired'
+import { createRequestOrder } from './logic/requestOrder'
 import { swapRoute } from './logic/swapRoute'
 import { SwapNavigationProp } from './swapTypes'
 
@@ -129,9 +134,12 @@ const SwapScreen = () => {
   const [isRecipientOpen, setRecipientOpen] = useState(false)
   const { visibleTokens } = useVisibleTokens()
   const { loading, error: jupiterError, getRoute, getSwapTx } = useJupiter()
-  // The last input-to-output quote. A "you receive" entry fetches a reversed
-  // quote to price the input, so the swap must not use the latest quote.
-  const forwardQuoteRef = useRef<QuoteResponse | undefined>(undefined)
+  // The last input-to-output quote and the amount it was requested for. A
+  // "you receive" entry fetches an exact-output quote to price the input, so
+  // the swap must not use the latest quote.
+  const forwardQuoteRef = useRef<ForwardRoute | undefined>(undefined)
+  // Quote requests overlap. Only the last one started may set the amounts.
+  const [quoteOrder] = useState(createRequestOrder)
   const { price, loading: loadingPrice } = useTreasuryPrice(
     inputMint,
     inputAmount,
@@ -475,6 +483,7 @@ const SwapScreen = () => {
 
   const getOutputAmount = useCallback(
     async ({ balance }: { balance: BN }) => {
+      const isCurrent = quoteOrder.start()
       setRouteNotFound(false)
       if (!outputMintAcc || !inputMintAcc) return
 
@@ -488,13 +497,17 @@ const SwapScreen = () => {
       }
 
       const handleJupiterRoute = async () => {
+        // Until this request answers, no quote matches the screen. A failed
+        // request then leaves the swap refused, not built from an old quote.
+        forwardQuoteRef.current = undefined
         const route = await getRoute({
           amount: balance.toNumber(),
           inputMint: input.toBase58(),
           outputMint: output.toBase58(),
           slippageBps,
         })
-        forwardQuoteRef.current = route
+        if (!isCurrent()) return undefined
+        forwardQuoteRef.current = toForwardRoute(route, balance)
 
         if (!route) {
           setRouteNotFound(true)
@@ -533,6 +546,7 @@ const SwapScreen = () => {
       networkTokensToDc,
       outputMintAcc,
       price,
+      quoteOrder,
       slippageBps,
     ],
   )
@@ -571,6 +585,7 @@ const SwapScreen = () => {
 
   const getInputAmount = useCallback(
     async ({ balance }: { balance: BN }) => {
+      const isCurrent = quoteOrder.start()
       setRouteNotFound(false)
       if (!outputMintAcc || !inputMintAcc) return
 
@@ -584,22 +599,29 @@ const SwapScreen = () => {
         return setInputAmount(0)
       }
 
+      // Prices the input that buys exactly `balance` of the output, then
+      // fetches the forward quote for that input amount, which the swap uses.
+      // The amount effect does not run when the priced input is unchanged.
       const handleJupiterRoute = async () => {
-        const route = await getRoute({
-          amount: balance.toNumber(),
-          inputMint: output.toBase58(),
-          outputMint: input.toBase58(),
-          slippageBps,
-        })
+        forwardQuoteRef.current = undefined
+        const route = await getRoute(
+          inputPriceRequest({
+            inputMint: input,
+            outputMint: output,
+            outputAmount: balance,
+            slippageBps,
+          }),
+        )
+        if (!isCurrent()) return undefined
 
         if (!route) {
           setRouteNotFound(true)
           return setInputAmount(0)
         }
 
-        return setInputAmount(
-          toNumber(new BN(Number(route?.outAmount || 0)), inputDecimals),
-        )
+        const amount = toNumber(new BN(route.inAmount), inputDecimals)
+        setInputAmount(amount)
+        return getOutputAmount({ balance: toBN(amount, inputDecimals) })
       }
 
       const handleDCConversion = () => {
@@ -622,11 +644,13 @@ const SwapScreen = () => {
     },
     [
       dcToNetworkTokens,
+      getOutputAmount,
       getRoute,
       inputMintAcc,
       isDevnet,
       outputMintAcc,
       price,
+      quoteOrder,
       slippageBps,
     ],
   )
@@ -642,8 +666,10 @@ const SwapScreen = () => {
 
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
         isPay ? setInputAmount(amount) : setOutputAmount(amount)
+        // Quote the input amount as the screen holds it, so the swap-time
+        // amount check matches this quote.
         await (isPay
-          ? getOutputAmount({ balance })
+          ? getOutputAmount({ balance: toBN(amount, inputDecimals) })
           : getInputAmount({ balance }))
       }
     },
@@ -699,9 +725,16 @@ const SwapScreen = () => {
           )
         } else {
           const quote = forwardQuote({
-            quote: forwardQuoteRef.current,
+            route: forwardQuoteRef.current,
             inputMint,
             outputMint,
+            inputAmount: quoteBalance({
+              inputMint,
+              outputMint,
+              inputMintAcc,
+              outputMintAcc,
+              inputAmount,
+            }),
           })
           if (!quote) throw new Error(t('errors.swap.routes'))
 
@@ -730,16 +763,12 @@ const SwapScreen = () => {
         })
       } catch (error) {
         setSwapping(false)
-        if (isQuoteExpiredError(error)) {
-          const requote = requoteRef.current?.()
-          if (requote) {
-            setTransactionError(t('errors.swap.quoteExpired'))
-            // A failed re-quote shows through jupiterError.
-            await requote.catch(() => undefined)
-          }
-          return
-        }
-        setTransactionError((error as Error).message)
+        await handleSwapError({
+          error,
+          requote: () => requoteRef.current?.(),
+          setError: setTransactionError,
+          quoteExpiredMessage: t('errors.swap.quoteExpired'),
+        })
       }
     }
   }, [
@@ -748,7 +777,9 @@ const SwapScreen = () => {
     recipient,
     inputMint,
     inputAmount,
+    inputMintAcc,
     outputMint,
+    outputMintAcc,
     outputAmount,
     minReceived,
     navigation,

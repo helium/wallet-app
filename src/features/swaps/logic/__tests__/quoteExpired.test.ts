@@ -1,13 +1,15 @@
-import { isQuoteExpiredError } from '../quoteExpired'
+import { handleSwapError, isQuoteExpiredError } from '../quoteExpired'
+
+const expiredError = () =>
+  new Error(
+    "Quote expired: the current route's minimum output is below the quote's; refresh the quote",
+  )
 
 // The oRPC client throws ORPCError, which extends Error and carries the
 // server's message. @orpc/client is ESM-only, so Jest cannot load it here.
 describe('isQuoteExpiredError', () => {
   it('matches the blockchain-api quote-expired refusal', () => {
-    const error = new Error(
-      "Quote expired: the current route's minimum output is below the quote's; refresh the quote",
-    )
-    expect(isQuoteExpiredError(error)).toBe(true)
+    expect(isQuoteExpiredError(expiredError())).toBe(true)
   })
 
   it('does not match other swap errors', () => {
@@ -16,8 +18,100 @@ describe('isQuoteExpiredError', () => {
     expect(isQuoteExpiredError(new Error('Quote not found'))).toBe(false)
   })
 
+  it('matches the QUOTE_EXPIRED code with any message', () => {
+    const error = Object.assign(new Error('Bad request'), {
+      code: 'QUOTE_EXPIRED',
+    })
+    expect(isQuoteExpiredError(error)).toBe(true)
+  })
+
+  it('matches the message prefix from servers without the code', () => {
+    const error = Object.assign(expiredError(), { code: 'BAD_REQUEST' })
+    expect(isQuoteExpiredError(error)).toBe(true)
+  })
+
+  it('does not match another code', () => {
+    const error = Object.assign(new Error('Too many requests'), {
+      code: 'RATE_LIMITED',
+    })
+    expect(isQuoteExpiredError(error)).toBe(false)
+  })
+
   it('does not match values that are not errors', () => {
     expect(isQuoteExpiredError('Quote expired')).toBe(false)
     expect(isQuoteExpiredError(undefined)).toBe(false)
+  })
+})
+
+describe('handleSwapError', () => {
+  const quoteExpiredMessage = 'Price changed'
+
+  it('re-quotes and shows the price-changed message on a quote-expired error', async () => {
+    const requote = jest.fn(() => Promise.resolve())
+    const setError = jest.fn()
+
+    await handleSwapError({
+      error: expiredError(),
+      requote,
+      setError,
+      quoteExpiredMessage,
+    })
+
+    expect(requote).toHaveBeenCalledTimes(1)
+    expect(setError).toHaveBeenCalledWith(quoteExpiredMessage)
+  })
+
+  it('waits for the re-quote and does not throw when it fails', async () => {
+    let rejectRequote: (error: Error) => void = () => undefined
+    const requote = jest.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectRequote = reject
+        }),
+    )
+    let settled = false
+    const handled = handleSwapError({
+      error: expiredError(),
+      requote,
+      setError: jest.fn(),
+      quoteExpiredMessage,
+    }).then(() => {
+      settled = true
+    })
+
+    await Promise.resolve()
+    expect(settled).toBe(false)
+
+    rejectRequote(new Error('No routes found'))
+    await handled
+    expect(settled).toBe(true)
+  })
+
+  it('shows nothing when there is no amount to re-quote', async () => {
+    const setError = jest.fn()
+
+    await handleSwapError({
+      error: expiredError(),
+      requote: () => undefined,
+      setError,
+      quoteExpiredMessage,
+    })
+
+    expect(setError).not.toHaveBeenCalled()
+  })
+
+  it('shows the message of any other error and does not re-quote', async () => {
+    const requote = jest.fn(() => Promise.resolve())
+    const setError = jest.fn()
+
+    await handleSwapError({
+      error: new Error('Swap tx not generated'),
+      requote,
+      setError,
+      quoteExpiredMessage,
+    })
+
+    expect(requote).not.toHaveBeenCalled()
+    expect(setError).toHaveBeenCalledWith('Swap tx not generated')
   })
 })

@@ -9,9 +9,11 @@ import { useBlockchainApi } from './BlockchainApiProvider'
 type QuoteGetRequest = {
   inputMint: string
   outputMint: string
+  // Base units of the input mint, or of the output mint for ExactOut.
   amount: number
   slippageBps?: number
   platformFeeBps?: number
+  swapMode?: 'ExactIn' | 'ExactOut'
 }
 
 interface IJupiterContextState {
@@ -44,12 +46,13 @@ export const JupiterProvider: React.FC<React.PropsWithChildren> = ({
         outputMint: opts.outputMint,
         amount: String(opts.amount),
         slippageBps: opts.slippageBps ?? 50,
+        swapMode: opts.swapMode ?? 'ExactIn',
       })
     },
   })
 
   // Get swap transaction data using oRPC client. The caller passes the quote:
-  // the latest fetched quote can be a reversed "you receive" price quote.
+  // the latest fetched quote can be an exact-output "you receive" price quote.
   const getSwapTransactionData = useCallback(
     async (quote: QuoteResponse): Promise<TransactionData> => {
       if (!wallet) throw new Error(t('errors.account'))
