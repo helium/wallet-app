@@ -1,7 +1,6 @@
 import { Wallet } from '@anchor-lang/core'
 import { useMint } from '@helium/helium-react-hooks'
 import { useOrganization } from '@helium/modular-governance-hooks'
-import { organizationKey } from '@helium/organization-sdk'
 import { HNT_MINT, IOT_MINT, MOBILE_MINT } from '@helium/spl-utils'
 import {
   HeliumVsrStateProvider,
@@ -20,16 +19,14 @@ import { useSelector } from 'react-redux'
 import { useSolana } from '../solana/SolanaProvider'
 import { RootState } from '../store/rootReducer'
 import { useAccountStorage } from './AccountStorageProvider'
+import {
+  GovNetwork,
+  governanceOrganization,
+  networkToName,
+} from './governanceOrganization'
 
-type GovNetwork = 'hnt' | 'mobile' | 'iot'
-type NetworkToName = { [K in GovNetwork]: string }
 type NetworkToMint = { [K in GovNetwork]: PublicKey }
 type MintToNetwork = { [key: string]: GovNetwork }
-const networkToName: NetworkToName = {
-  hnt: 'Helium',
-  mobile: 'Helium MOBILE',
-  iot: 'Helium IOT',
-}
 
 const networksToMint: NetworkToMint = {
   hnt: HNT_MINT,
@@ -78,9 +75,9 @@ const GovernanceProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
       const { connection } = anchorProvider
       const organizationKeys = [
-        organizationKey(networkToName.hnt)[0],
-        organizationKey(networkToName.mobile)[0],
-        organizationKey(networkToName.iot)[0],
+        governanceOrganization('hnt'),
+        governanceOrganization('mobile'),
+        governanceOrganization('iot'),
       ]
 
       try {
@@ -119,10 +116,7 @@ const GovernanceProvider: FC<{ children: ReactNode }> = ({ children }) => {
     !governanceData ? registrarKey : undefined,
   )
 
-  const organization = useMemo(
-    () => organizationKey(networkName)[0],
-    [networkName],
-  )
+  const organization = useMemo(() => governanceOrganization(network), [network])
 
   const { loading: loadingSubdaos, result: subDaos } = useAsync(async () => {
     if (governanceData?.subDaos) return governanceData.subDaos
@@ -131,15 +125,15 @@ const GovernanceProvider: FC<{ children: ReactNode }> = ({ children }) => {
   }, [anchorProvider, governanceData])
 
   const { loading: loadingHntOrg, info: hntOrg } = useOrganization(
-    !governanceData ? organizationKey(networkToName.hnt)[0] : undefined,
+    !governanceData ? governanceOrganization('hnt') : undefined,
   )
 
   const { loading: loadingMobileOrg, info: mobileOrg } = useOrganization(
-    !governanceData ? organizationKey(networkToName.mobile)[0] : undefined,
+    !governanceData ? governanceOrganization('mobile') : undefined,
   )
 
   const { loading: loadingIotOrg, info: iotOrg } = useOrganization(
-    !governanceData ? organizationKey(networkToName.iot)[0] : undefined,
+    !governanceData ? governanceOrganization('iot') : undefined,
   )
 
   const loadingOrgs = useMemo(
