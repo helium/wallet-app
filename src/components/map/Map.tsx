@@ -6,6 +6,7 @@ import Config from 'react-native-config'
 import { mapLayers } from './mapLayers'
 import {
   INITIAL_MAP_VIEW_STATE,
+  keepStopAtUserCenter,
   MAP_CONTAINER_STYLE,
   MAX_MAP_ZOOM,
   MIN_MAP_ZOOM,
@@ -33,6 +34,8 @@ const Map: React.FC<
 }) => {
   const ownCamera = useRef<MapLibreRN.CameraRef>(null)
   const cameraRef = camera || ownCamera
+  const ownMap = useRef<MapLibreRN.MapViewRef>(null)
+  const mapRef = map || ownMap
   const { onRegionDidChange } = mapProps
 
   const mapStyle: string = useMemo(
@@ -51,29 +54,42 @@ const Map: React.FC<
     [],
   )
 
-  // On Android, maplibre-react-native 10 keeps the last camera stop and
-  // replays it after the user pans, so the map snaps back
-  // (maplibre/maplibre-react-native#1402). Move that stop to where the user
-  // left the map, so a replay does not move it.
+  // On Android under the new architecture, Camera.setCamera goes through
+  // setNativeProps, and Fabric appears to re-apply that stored `stop` prop when
+  // it later clones the camera node (for example when the map view re-renders
+  // after a pan), so the map snaps back (maplibre/maplibre-react-native#1402). Overwrite the stored
+  // stop with where the user left the map, so a re-apply does not move it.
+  // This cannot loop: MapLibre reports a programmatic moveCamera as
+  // REASON_API_ANIMATION (3), which CameraChangeTracker maps to
+  // isUserInteraction=false. The tracker treats DEVELOPER_ANIMATION (2) as
+  // user interaction, so check this again when upgrading to v11.
   const handleRegionDidChange = useCallback<
     NonNullable<MapViewProps['onRegionDidChange']>
   >(
     (feature) => {
-      if (Platform.OS === 'android' && feature.properties.isUserInteraction) {
-        cameraRef.current?.setCamera({
-          centerCoordinate: feature.geometry.coordinates,
-          zoomLevel: feature.properties.zoomLevel,
-          animationDuration: 0,
-        })
+      if (
+        Platform.OS !== 'android' ||
+        !feature.properties.isUserInteraction ||
+        !mapRef.current
+      ) {
+        onRegionDidChange?.(feature)
+        return
       }
-      onRegionDidChange?.(feature)
+      const mapView = mapRef.current
+      keepStopAtUserCenter({
+        getCenter: () => mapView.getCenter(),
+        setCamera: (stop) => cameraRef.current?.setCamera(stop),
+        center: feature.geometry.coordinates,
+        zoomLevel: feature.properties.zoomLevel,
+        onDone: () => onRegionDidChange?.(feature),
+      })
     },
-    [cameraRef, onRegionDidChange],
+    [cameraRef, mapRef, onRegionDidChange],
   )
 
   return (
     <MapLibreRN.MapView
-      ref={map}
+      ref={mapRef}
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore
       style={MAP_CONTAINER_STYLE}
