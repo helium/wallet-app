@@ -1,6 +1,6 @@
 // blockchain-api refuses swap.getInstructions when the rebuilt route pays out
-// less than the quote promised. Newer servers send the QUOTE_EXPIRED code.
-// Older servers send only the message, so the prefix stays as a fallback.
+// less than the quote promised. Today it sends BAD_REQUEST with a "Quote expired"
+// message. The QUOTE_EXPIRED code check is for a planned server change.
 export const isQuoteExpiredError = (error: unknown): boolean => {
   if (!(error instanceof Error)) return false
   const { code } = error as { code?: unknown }
@@ -29,5 +29,26 @@ export const handleSwapError = async ({
   const pending = requote()
   if (!pending) return
   setError(quoteExpiredMessage)
+  await pending.catch(() => undefined)
+}
+
+// A swap tap found no quote that matches the screen, such as in the frame
+// before a new quote request starts. It re-quotes the on-screen amount. With
+// no amount to quote it shows noQuoteMessage. A failed re-quote shows through
+// the quote error, so this does not show it again.
+export const handleMissingQuote = async ({
+  requote,
+  setError,
+  noQuoteMessage,
+}: {
+  requote: () => Promise<unknown> | undefined
+  setError: (message: string) => void
+  noQuoteMessage: string
+}) => {
+  const pending = requote()
+  if (!pending) {
+    setError(noQuoteMessage)
+    return
+  }
   await pending.catch(() => undefined)
 }

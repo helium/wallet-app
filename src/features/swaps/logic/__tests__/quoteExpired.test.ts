@@ -1,4 +1,8 @@
-import { handleSwapError, isQuoteExpiredError } from '../quoteExpired'
+import {
+  handleMissingQuote,
+  handleSwapError,
+  isQuoteExpiredError,
+} from '../quoteExpired'
 
 const expiredError = () =>
   new Error(
@@ -25,7 +29,7 @@ describe('isQuoteExpiredError', () => {
     expect(isQuoteExpiredError(error)).toBe(true)
   })
 
-  it('matches the message prefix from servers without the code', () => {
+  it('matches the BAD_REQUEST quote-expired message the server sends today', () => {
     const error = Object.assign(expiredError(), { code: 'BAD_REQUEST' })
     expect(isQuoteExpiredError(error)).toBe(true)
   })
@@ -113,5 +117,77 @@ describe('handleSwapError', () => {
 
     expect(requote).not.toHaveBeenCalled()
     expect(setError).toHaveBeenCalledWith('Swap tx not generated')
+  })
+})
+
+describe('handleMissingQuote', () => {
+  const noQuoteMessage = 'Swap routes missing'
+
+  it('waits for the re-quote and shows nothing when it succeeds', async () => {
+    let resolveRequote: () => void = () => undefined
+    const requote = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveRequote = resolve
+        }),
+    )
+    const setError = jest.fn()
+    let settled = false
+    const handled = handleMissingQuote({
+      requote,
+      setError,
+      noQuoteMessage,
+    }).then(() => {
+      settled = true
+    })
+
+    await Promise.resolve()
+    expect(settled).toBe(false)
+
+    resolveRequote()
+    await handled
+    expect(settled).toBe(true)
+    expect(requote).toHaveBeenCalledTimes(1)
+    expect(setError).not.toHaveBeenCalled()
+  })
+
+  it('waits for the re-quote and does not throw when it fails', async () => {
+    let rejectRequote: (error: Error) => void = () => undefined
+    const requote = jest.fn(
+      () =>
+        new Promise<void>((_resolve, reject) => {
+          rejectRequote = reject
+        }),
+    )
+    const setError = jest.fn()
+    let settled = false
+    const handled = handleMissingQuote({
+      requote,
+      setError,
+      noQuoteMessage,
+    }).then(() => {
+      settled = true
+    })
+
+    await Promise.resolve()
+    expect(settled).toBe(false)
+
+    rejectRequote(new Error('No routes found'))
+    await handled
+    expect(settled).toBe(true)
+    expect(setError).not.toHaveBeenCalled()
+  })
+
+  it('shows the no-quote message when there is no amount to re-quote', async () => {
+    const setError = jest.fn()
+
+    await handleMissingQuote({
+      requote: () => undefined,
+      setError,
+      noQuoteMessage,
+    })
+
+    expect(setError).toHaveBeenCalledTimes(1)
+    expect(setError).toHaveBeenCalledWith(noQuoteMessage)
   })
 })

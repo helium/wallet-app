@@ -80,7 +80,7 @@ import {
   toForwardRoute,
 } from './logic/forwardQuote'
 import { quoteBalance } from './logic/quoteBalance'
-import { handleSwapError } from './logic/quoteExpired'
+import { handleMissingQuote, handleSwapError } from './logic/quoteExpired'
 import { createRequestOrder } from './logic/requestOrder'
 import { swapRoute } from './logic/swapRoute'
 import { SwapNavigationProp } from './swapTypes'
@@ -738,7 +738,15 @@ const SwapScreen = () => {
               inputAmount,
             }),
           })
-          if (!quote) throw new Error(t('errors.swap.routes'))
+          if (!quote) {
+            setSwapping(false)
+            await handleMissingQuote({
+              requote: () => requoteRef.current?.(),
+              setError: setTransactionError,
+              noQuoteMessage: t('errors.swap.routes'),
+            })
+            return
+          }
 
           const swapTxn = await getSwapTx(quote)
 
