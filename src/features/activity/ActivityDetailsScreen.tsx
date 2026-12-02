@@ -22,9 +22,10 @@ import { useTranslation } from 'react-i18next'
 import { Linking, ScrollView } from 'react-native'
 import { useCreateExplorerUrl } from '../../constants/urls'
 import { EnrichedTransaction } from '../../types/solana'
-import { ellipsizeAddress, solAddressIsValid } from '../../utils/accountUtils'
+import { ellipsizeAddress } from '../../utils/accountUtils'
 import AddressActivityItem from './AddressActivityItem'
 import { ActivityStackParamList } from './activityTypes'
+import { useActivityDescription } from './useActivityDescription'
 
 type Route = RouteProp<ActivityStackParamList, 'ActivityDetailsScreen'>
 
@@ -251,6 +252,8 @@ const ActivityDetailsScreen = () => {
       : t('activityScreen.enrichedTransactionTypes.UNKNOWN')
   }, [i18n, t, transaction])
 
+  const activityDescription = useActivityDescription(transaction)
+
   const description = useMemo(() => {
     const enrichedTx = transaction as EnrichedTransaction
     const confirmedSig = transaction as ConfirmedSignatureInfo
@@ -269,33 +272,14 @@ const ActivityDetailsScreen = () => {
       }
     }
 
-    // compressedNFTDescription
-    // Custom description that ellipsizes the address
-    if (enrichedTx.description) {
-      const customDescription = enrichedTx.description
-        ?.split(' ')
-        .map((word) => {
-          // Remove addresses
-          if (solAddressIsValid(word)) {
-            return ''
-          }
-          return word
-        })
-        .join(' ')
-        .trim()
-
-      // capitalize first letter of description
-      return `${customDescription
-        .charAt(0)
-        .toUpperCase()}${customDescription.slice(1)}`
-    }
+    if (activityDescription) return activityDescription
 
     if (enrichedTx.transactionError || confirmedSig.err) {
       return t('generic.error')
     }
 
     return t('activityScreen.transactionSuccessful')
-  }, [t, transaction])
+  }, [activityDescription, t, transaction])
 
   const handleOpenExplorer = useCallback(async () => {
     const url = createExplorerUrl('txn', transaction.signature)

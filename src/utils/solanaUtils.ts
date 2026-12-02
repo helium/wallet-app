@@ -114,7 +114,6 @@ import {
   ParsedEventsItem,
   toActivityRows,
 } from '../features/activity/logic/parsedEvents'
-import { describeActivity } from '../features/activity/logic/describeActivity'
 import { attachSigners, signersOf } from '../features/activity/logic/signers'
 import { Activity, Payment } from '../types/activity'
 import {
@@ -132,7 +131,7 @@ import {
   MOBILE_LAZY_KEY,
   Mints,
 } from './constants'
-import i18n, { decimalSeparator, groupSeparator } from './i18n'
+import { decimalSeparator, groupSeparator } from './i18n'
 import * as Logger from './logger'
 import sleep from './sleep'
 
@@ -1570,7 +1569,9 @@ export const getAllTransactions = async (
       rows.map(async (tx) => {
         if (!('tokenTransfers' in tx)) return tx
         try {
-          // Enrich the wallet's own transfer, so its row gets a symbol.
+          // Enrich the wallet's first transfer, or tokenTransfers[0] when the
+          // wallet has none. The details screen shows the image of
+          // tokenTransfers[0] only.
           const walletTransferIndex = tx.tokenTransfers.findIndex(
             (transfer) =>
               transfer.fromUserAccount === address ||
@@ -1651,24 +1652,9 @@ export const getAllTransactions = async (
       }),
     )
 
-    // Enhanced writes its own description. Parsed Events does not, so build
-    // one from the type and the wallet, after the metadata is in.
-    const allTxnsWithMetadata: ActivityRow[] =
-      cluster === 'devnet'
-        ? enrichedRows
-        : enrichedRows.map((tx) => {
-            if (!('tokenTransfers' in tx)) return tx
-            // One row that throws loses only its description, not the page.
-            try {
-              return {
-                ...tx,
-                description: describeActivity(tx, address, i18n.t),
-              }
-            } catch (e) {
-              Logger.error(e)
-              return { ...tx, description: '' }
-            }
-          })
+    // Enhanced writes its own description. Parsed Events does not, so the
+    // activity screens build one at render, where the contacts are.
+    const allTxnsWithMetadata: ActivityRow[] = enrichedRows
 
     // Combine and sort all txns by date in descending order
     allTxnsWithMetadata.sort(
