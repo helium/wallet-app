@@ -12,9 +12,11 @@ export const toForwardRoute = (
 ): ForwardRoute | undefined =>
   quote ? { quote, amount: balance.toString() } : undefined
 
-// The quote request that prices a "you receive" entry: the input needed to
-// buy exactly `outputAmount` base units of the output mint.
-export const inputPriceRequest = ({
+// The quote request that estimates the input for a "you receive" entry: sell
+// `outputAmount` base units of the output mint for the input mint, and read
+// the input from its `outAmount`. The answer is a reversed quote, which
+// `forwardQuote` never returns for the swap.
+export const inputEstimateRequest = ({
   inputMint,
   outputMint,
   outputAmount,
@@ -25,12 +27,18 @@ export const inputPriceRequest = ({
   outputAmount: BN
   slippageBps: number
 }) => ({
-  inputMint: inputMint.toBase58(),
-  outputMint: outputMint.toBase58(),
+  inputMint: outputMint.toBase58(),
+  outputMint: inputMint.toBase58(),
   amount: outputAmount.toNumber(),
   slippageBps,
-  swapMode: 'ExactOut' as const,
 })
+
+// The input, in base units, that a reversed estimate quote answers, or
+// undefined when it answers nothing to sell.
+export const estimatedInput = (estimate: QuoteResponse): BN | undefined => {
+  const input = new BN(estimate.outAmount)
+  return input.gtn(0) ? input : undefined
+}
 
 // The quote to build the swap from, or undefined when it does not sell the
 // on-screen input amount of the input mint for the output mint. The swap must
@@ -50,6 +58,7 @@ export const forwardQuote = ({
     !route ||
     !inputAmount ||
     route.amount !== inputAmount.toString() ||
+    route.quote.inAmount !== route.amount ||
     route.quote.swapMode === 'ExactOut' ||
     route.quote.inputMint !== inputMint.toBase58() ||
     route.quote.outputMint !== outputMint.toBase58()

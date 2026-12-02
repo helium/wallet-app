@@ -74,8 +74,9 @@ import { solAddressIsValid } from '../../utils/accountUtils'
 import SwapItem from './SwapItem'
 import {
   ForwardRoute,
+  estimatedInput,
   forwardQuote,
-  inputPriceRequest,
+  inputEstimateRequest,
   toForwardRoute,
 } from './logic/forwardQuote'
 import { quoteBalance } from './logic/quoteBalance'
@@ -135,7 +136,7 @@ const SwapScreen = () => {
   const { visibleTokens } = useVisibleTokens()
   const { loading, error: jupiterError, getRoute, getSwapTx } = useJupiter()
   // The last input-to-output quote and the amount it was requested for. A
-  // "you receive" entry fetches an exact-output quote to price the input, so
+  // "you receive" entry fetches a reversed quote to estimate the input, so
   // the swap must not use the latest quote.
   const forwardQuoteRef = useRef<ForwardRoute | undefined>(undefined)
   // Quote requests overlap. Only the last one started may set the amounts.
@@ -599,13 +600,13 @@ const SwapScreen = () => {
         return setInputAmount(0)
       }
 
-      // Prices the input that buys exactly `balance` of the output, then
-      // fetches the forward quote for that input amount, which the swap uses.
-      // The amount effect does not run when the priced input is unchanged.
+      // Estimates the input for `balance` of the output from a reversed quote,
+      // then fetches the forward quote for that input amount, which the swap
+      // uses. The amount effect does not run when the estimate is unchanged.
       const handleJupiterRoute = async () => {
         forwardQuoteRef.current = undefined
         const route = await getRoute(
-          inputPriceRequest({
+          inputEstimateRequest({
             inputMint: input,
             outputMint: output,
             outputAmount: balance,
@@ -614,12 +615,13 @@ const SwapScreen = () => {
         )
         if (!isCurrent()) return undefined
 
-        if (!route) {
+        const estimate = route && estimatedInput(route)
+        if (!estimate) {
           setRouteNotFound(true)
           return setInputAmount(0)
         }
 
-        const amount = toNumber(new BN(route.inAmount), inputDecimals)
+        const amount = toNumber(estimate, inputDecimals)
         setInputAmount(amount)
         return getOutputAmount({ balance: toBN(amount, inputDecimals) })
       }
