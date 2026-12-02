@@ -72,6 +72,7 @@ import { Edge } from 'react-native-safe-area-context'
 import { useSolana } from '../../solana/SolanaProvider'
 import { solAddressIsValid } from '../../utils/accountUtils'
 import SwapItem from './SwapItem'
+import { quoteBalance } from './logic/quoteBalance'
 import { isQuoteExpiredError } from './logic/quoteExpired'
 import { swapRoute } from './logic/swapRoute'
 import { SwapNavigationProp } from './swapTypes'
@@ -201,7 +202,10 @@ const SwapScreen = () => {
       return t('swapsScreen.insufficientTokensToSwap')
     if (hasInsufficientBalance) return t('generic.insufficientBalance')
     if (networkError) return networkError
-    if (jupiterError) return jupiterError
+    if (jupiterError)
+      return jupiterError instanceof Error
+        ? jupiterError.message
+        : String(jupiterError)
     if (transactionError) return transactionError
     if (routeNotFound) return t('swapsScreen.routeNotFound')
     if (isHntToDc && !oraclePrice && oraclePriceError)
@@ -232,6 +236,7 @@ const SwapScreen = () => {
     setRecipientOpen(false)
     setSelectorMode(SelectorMode.youPay)
     setNetworkError(undefined)
+    setTransactionError(undefined)
   }, [])
 
   useAsync(async () => {
@@ -363,7 +368,10 @@ const SwapScreen = () => {
               backgroundColor={
                 !disabled && isActive ? 'black500' : 'surfaceSecondary'
               }
-              onPress={() => setSlippageBps(bps)}
+              onPress={() => {
+                setSlippageBps(bps)
+                setTransactionError(undefined)
+              }}
             >
               <Text
                 variant="body3Medium"
@@ -399,6 +407,7 @@ const SwapScreen = () => {
       if (selectorMode === SelectorMode.youReceive) {
         setRecipient('')
         setRecipientOpen(false)
+        setTransactionError(undefined)
 
         if (mint.equals(inputMint)) {
           setInputMint(outputMint)
@@ -522,19 +531,29 @@ const SwapScreen = () => {
     ],
   )
 
-  useEffect(() => {
-    if (
-      !inputMintAcc?.address?.equals(inputMint) ||
-      !outputMintAcc?.address?.equals(outputMint) ||
-      typeof inputAmount === 'undefined' ||
-      inputAmount <= 0
-    ) {
-      return
-    }
-
-    getOutputAmount({
-      balance: toBN(inputAmount, inputMintAcc.decimals),
+  const requoteRef = useRef<() => Promise<unknown> | undefined>(undefined)
+  requoteRef.current = () => {
+    const balance = quoteBalance({
+      inputMint,
+      outputMint,
+      inputMintAcc,
+      outputMintAcc,
+      inputAmount,
     })
+    return balance ? getOutputAmount({ balance }) : undefined
+  }
+
+  useEffect(() => {
+    const balance = quoteBalance({
+      inputMint,
+      outputMint,
+      inputMintAcc,
+      outputMintAcc,
+      inputAmount,
+    })
+    if (!balance) return
+
+    getOutputAmount({ balance })
   }, [
     getOutputAmount,
     inputMint,
@@ -609,6 +628,7 @@ const SwapScreen = () => {
   const onConfirmBalance = useCallback(
     async ({ balance }: { balance: BN }) => {
       if (inputMintAcc && outputMintAcc) {
+        setTransactionError(undefined)
         const { decimals: inputDecimals } = inputMintAcc
         const { decimals: outputDecimals } = outputMintAcc
         const isPay = selectorMode === SelectorMode.youPay
@@ -697,12 +717,13 @@ const SwapScreen = () => {
         })
       } catch (error) {
         setSwapping(false)
-        if (isQuoteExpiredError(error) && inputMintAcc) {
-          setTransactionError(t('errors.swap.quoteExpired'))
-          // A failed re-quote shows through jupiterError.
-          await getOutputAmount({
-            balance: toBN(inputAmount, inputMintAcc.decimals),
-          }).catch(() => undefined)
+        if (isQuoteExpiredError(error)) {
+          const requote = requoteRef.current?.()
+          if (requote) {
+            setTransactionError(t('errors.swap.quoteExpired'))
+            // A failed re-quote shows through jupiterError.
+            await requote.catch(() => undefined)
+          }
           return
         }
         setTransactionError((error as Error).message)
@@ -726,8 +747,6 @@ const SwapScreen = () => {
     hntToDcPriceMissing,
     t,
     getSwapTx,
-    getOutputAmount,
-    inputMintAcc,
     dcToNetworkTokens,
     hntPriceUnavailable,
   ])

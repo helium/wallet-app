@@ -13,6 +13,7 @@ describe('isQuoteExpiredError', () => {
   it('does not match other swap errors', () => {
     expect(isQuoteExpiredError(new Error('No routes found'))).toBe(false)
     expect(isQuoteExpiredError(new Error('Swap tx not generated'))).toBe(false)
+    expect(isQuoteExpiredError(new Error('Quote not found'))).toBe(false)
   })
 
   it('does not match values that are not errors', () => {
