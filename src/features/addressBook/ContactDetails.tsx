@@ -37,7 +37,11 @@ import {
 } from './addressBookTypes'
 import { useAppStorage } from '../../storage/AppStorageProvider'
 import AddressExtra from './AddressExtra'
-import { addressHeldByOther, contactFromForm } from './contactFromForm'
+import {
+  addressHeldByOther,
+  contactFromForm,
+  formUnchanged,
+} from './contactFromForm'
 import { CSAccount } from '../../storage/cloudStorage'
 import { useSolana } from '../../solana/SolanaProvider'
 
@@ -246,6 +250,11 @@ const ContactDetails = ({ action, contact }: Props) => {
               }}
               paddingVertical="xl"
             />
+            {addressTaken && (
+              <Text variant="body2" color="error" marginHorizontal="xl">
+                {t('addNewContact.addressTaken')}
+              </Text>
+            )}
             <Box
               flexDirection="row"
               justifyContent="space-between"
@@ -254,7 +263,7 @@ const ContactDetails = ({ action, contact }: Props) => {
               marginHorizontal="xl"
             >
               <Text variant="body1">{t('addNewContact.nickname.title')}</Text>
-              {!!nickname && <Checkmark color={blueBright500} />}
+              {!!nickname.trim() && <Checkmark color={blueBright500} />}
             </Box>
             <TextInput
               variant="plain"
@@ -280,7 +289,7 @@ const ContactDetails = ({ action, contact }: Props) => {
               marginTop="xxxl"
               marginHorizontal="xl"
               title={t('addNewContact.addContact')}
-              disabled={!addressIsValid || !nickname || addressTaken}
+              disabled={!addressIsValid || !nickname.trim() || addressTaken}
               onPress={handleCreateNewContact}
               marginBottom="l"
             />
@@ -318,10 +327,9 @@ const ContactDetails = ({ action, contact }: Props) => {
                 marginLeft="s"
                 disabled={
                   !addressIsValid ||
-                  !nickname ||
+                  !nickname.trim() ||
                   addressTaken ||
-                  (nickname === contact?.alias &&
-                    address === contact?.solanaAddress)
+                  formUnchanged(contact, address, nickname)
                 }
                 onPress={handleSaveNewContact}
               />

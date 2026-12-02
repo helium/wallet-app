@@ -1,5 +1,9 @@
 import { NetTypes } from '@helium/address'
-import { addressHeldByOther, contactFromForm } from '../contactFromForm'
+import {
+  addressHeldByOther,
+  contactFromForm,
+  formUnchanged,
+} from '../contactFromForm'
 import { contactNameOf } from '../../activity/logic/contactName'
 
 // accountUtils imports this native module; the helper never uses it.
@@ -40,5 +44,29 @@ describe('addressHeldByOther', () => {
 
   it('finds a held address for a new contact', () => {
     expect(addressHeldByOther([alice], SOLANA_ADDRESS)).toBe(true)
+  })
+})
+
+describe('formUnchanged', () => {
+  const alice = contactFromForm(SOLANA_ADDRESS, 'Alice')
+
+  it('is unchanged for the same Solana address and alias', () => {
+    expect(formUnchanged(alice, SOLANA_ADDRESS, 'Alice')).toBe(true)
+  })
+
+  it('is changed when the alias changes', () => {
+    expect(formUnchanged(alice, SOLANA_ADDRESS, 'Bob')).toBe(false)
+  })
+
+  it('is changed when the Solana address changes', () => {
+    expect(formUnchanged(alice, OTHER_ADDRESS, 'Alice')).toBe(false)
+  })
+
+  it('does not take the Helium address as the Solana address', () => {
+    expect(formUnchanged(alice, alice.address, 'Alice')).toBe(false)
+  })
+
+  it('is changed when there is no contact', () => {
+    expect(formUnchanged(undefined, SOLANA_ADDRESS, 'Alice')).toBe(false)
   })
 })

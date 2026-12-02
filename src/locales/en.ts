@@ -668,6 +668,7 @@ export default {
       placeholder: 'e.g. 9h9h9r3hfi04nf0j083...',
       title: 'Enter {{network}} Address',
     },
+    addressTaken: 'Another contact already has this address.',
     loadFailed: 'Cannot validate address. Please try again.',
     nickname: {
       placeholder: 'e.g. Loki Laufeyson',

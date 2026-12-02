@@ -25,3 +25,12 @@ export const addressHeldByOther = (
   contacts.some(
     (c) => c.solanaAddress === solanaAddress && c.address !== own?.address,
   )
+
+// True when the form still holds the contact's saved Solana address and
+// alias, so there is nothing to save.
+export const formUnchanged = (
+  contact: CSAccount | undefined,
+  solanaAddress: string,
+  alias: string,
+): boolean =>
+  alias === contact?.alias && solanaAddress === contact?.solanaAddress
