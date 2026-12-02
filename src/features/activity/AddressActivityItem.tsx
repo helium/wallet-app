@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { BoxProps } from '@shopify/restyle'
@@ -11,6 +11,7 @@ import { Theme } from '@theme/theme'
 import TouchableOpacityBox from '@components/TouchableOpacityBox'
 import { useAccountStorage } from '../../storage/AccountStorageProvider'
 import { ellipsizeAddress } from '../../utils/accountUtils'
+import { contactNameOf } from './logic/contactName'
 
 export const LIST_ITEM_HEIGHT = 70
 export type AddressActivityItemProps = {
@@ -26,8 +27,15 @@ const AddressActivityItem = ({
   ...rest
 }: AddressActivityItemProps) => {
   const colors = useColors()
-  const { currentAccount } = useAccountStorage()
+  const { currentAccount, contactsForNetType } = useAccountStorage()
   const { t } = useTranslation()
+  const isMyAccount = currentAccount?.solanaAddress === accountAddress
+  // Only an exact match names a contact, so a look-alike shows only its
+  // shortened address. The copy action still copies the full address.
+  const contactName = useMemo(
+    () => contactNameOf(contactsForNetType())(accountAddress),
+    [accountAddress, contactsForNetType],
+  )
 
   return (
     <>
@@ -40,11 +48,15 @@ const AddressActivityItem = ({
         paddingStart="m"
       >
         <AccountIcon address={accountAddress} size={40} />
-        <Box flexGrow={1} justifyContent="center" marginStart="m">
-          {currentAccount &&
-            currentAccount.solanaAddress === accountAddress && (
-              <Text variant="subtitle2">{t('activityScreen.myAccount')}</Text>
-            )}
+        <Box flex={1} justifyContent="center" marginStart="m">
+          {isMyAccount && (
+            <Text variant="subtitle2">{t('activityScreen.myAccount')}</Text>
+          )}
+          {!isMyAccount && !!contactName && (
+            <Text variant="subtitle2" numberOfLines={1}>
+              {contactName}
+            </Text>
+          )}
           <Text color="secondaryText">{ellipsizeAddress(accountAddress)}</Text>
         </Box>
         <TouchableOpacityBox padding="l" onPress={onMenuPress}>

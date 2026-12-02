@@ -377,6 +377,10 @@ export default {
     descriptions: {
       sent: 'Sent {{amount}} {{symbol}}',
       received: 'Received {{amount}} {{symbol}}',
+      sentTo: 'Sent {{amount}} {{symbol}} to {{name}}',
+      receivedFrom: 'Received {{amount}} {{symbol}} from {{name}}',
+      swapped:
+        'Swapped {{spentAmount}} {{spentSymbol}} for {{gotAmount}} {{gotSymbol}}',
       burned: 'Burned {{amount}} {{symbol}}',
       claimed: 'Claimed {{amount}} {{symbol}}',
       hotspotOnboarded: 'Hotspot onboarded',
@@ -664,6 +668,7 @@ export default {
       placeholder: 'e.g. 9h9h9r3hfi04nf0j083...',
       title: 'Enter {{network}} Address',
     },
+    addressTaken: 'Another contact already has this address.',
     loadFailed: 'Cannot validate address. Please try again.',
     nickname: {
       placeholder: 'e.g. Loki Laufeyson',

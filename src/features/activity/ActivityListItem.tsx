@@ -8,11 +8,12 @@ import { TouchableOpacityBoxProps } from '@components/TouchableOpacityBox'
 import { useCurrentWallet } from '@hooks/useCurrentWallet'
 import { ConfirmedSignatureInfo } from '@solana/web3.js'
 import { useColors } from '@theme/themeHooks'
-import { ellipsizeAddress, solAddressIsValid } from '@utils/accountUtils'
+import { ellipsizeAddress } from '@utils/accountUtils'
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Insets } from 'react-native'
 import { EnrichedTransaction } from '../../types/solana'
+import { useActivityDescription } from './useActivityDescription'
 
 export type ActivityListItemProps = {
   transaction: EnrichedTransaction | ConfirmedSignatureInfo
@@ -49,34 +50,20 @@ const ActivityListItem = ({
       : t('activityScreen.enrichedTransactionTypes.UNKNOWN')
   }, [i18n, t, transaction])
 
+  const description = useActivityDescription(transaction)
+
   const subtitle = useMemo(() => {
     const enrichedTx = transaction as EnrichedTransaction
     const confirmedSig = transaction as ConfirmedSignatureInfo
 
-    // Custom description that ellipsizes the address
-    if (enrichedTx.description) {
-      const customDescription = enrichedTx.description
-        ?.split(' ')
-        .map((word) => {
-          // TODO: Figure out why some addresses are not valid
-          if (solAddressIsValid(word)) {
-            return ellipsizeAddress(word, {
-              numChars: 4,
-            })
-          }
-          return word
-        })
-        .join(' ')
-
-      return customDescription
-    }
+    if (description) return description
 
     if (enrichedTx.transactionError || confirmedSig.err) {
       return t('generic.error')
     }
 
     return t('generic.success')
-  }, [t, transaction])
+  }, [description, t, transaction])
 
   const transactionFailed = useMemo(() => {
     const enrichedTx = transaction as EnrichedTransaction
