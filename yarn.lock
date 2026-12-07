@@ -2603,16 +2603,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/cron-sdk@npm:0.1.1, @helium/cron-sdk@npm:^0.1.1":
-  version: 0.1.1
-  resolution: "@helium/cron-sdk@npm:0.1.1"
+"@helium/cron-sdk@npm:0.1.2, @helium/cron-sdk@npm:^0.1.1":
+  version: 0.1.2
+  resolution: "@helium/cron-sdk@npm:0.1.2"
   dependencies:
     "@coral-xyz/anchor": "npm:^0.31.0"
     "@helium/anchor-resolvers": "npm:^0.10.0-alpha.4"
-    "@helium/tuktuk-idls": "npm:^0.1.1"
-    "@helium/tuktuk-sdk": "npm:^0.1.1"
+    "@helium/tuktuk-idls": "npm:^0.1.2"
+    "@helium/tuktuk-sdk": "npm:^0.1.2"
     js-sha256: "npm:^0.11.0"
-  checksum: 10/00589d9ecca9435661d6b5119fc648f44ae450092315e2148a77411746218beb4af37284cc6571221b5b4b99a9967ca6a2702527895ea4392906602489c00827
+  checksum: 10/cbdac9e7f5cb1e18707d8dd27cfc69e9d665c0a26ac839df1fed73346071e1cd7b9500ef9a3df0c117239ffa1e42e3d52c79a413ea703da83fff0443720e9243
   languageName: node
   linkType: hard
 
@@ -3263,25 +3263,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/tuktuk-idls@npm:0.1.1, @helium/tuktuk-idls@npm:^0.1.1":
-  version: 0.1.1
-  resolution: "@helium/tuktuk-idls@npm:0.1.1"
+"@helium/tuktuk-idls@npm:0.1.2, @helium/tuktuk-idls@npm:^0.1.2":
+  version: 0.1.2
+  resolution: "@helium/tuktuk-idls@npm:0.1.2"
   dependencies:
     "@coral-xyz/anchor": "npm:^0.31.0"
     "@solana/web3.js": "npm:^1.99.0"
-  checksum: 10/b6e78316a14957e88d67cfa38f43b4eb64b8b33b045f18b7b4c5690034b7dcb80d04df83c01e3063af5de80f88c16215a58cb1d678f4de8ca20d63806976569f
+  checksum: 10/52b1b43350350eaeafe34d709f6e5831b6c4206ae63b0f9918ae2165c8a432d47ff74d7644f2abb5070e2ec3d6581e7b6000ac9d983efe900a58761148af4539
   languageName: node
   linkType: hard
 
-"@helium/tuktuk-sdk@npm:0.1.1, @helium/tuktuk-sdk@npm:^0.1.1":
-  version: 0.1.1
-  resolution: "@helium/tuktuk-sdk@npm:0.1.1"
+"@helium/tuktuk-sdk@npm:0.1.2, @helium/tuktuk-sdk@npm:^0.1.1, @helium/tuktuk-sdk@npm:^0.1.2":
+  version: 0.1.2
+  resolution: "@helium/tuktuk-sdk@npm:0.1.2"
   dependencies:
     "@coral-xyz/anchor": "npm:^0.31.0"
     "@helium/anchor-resolvers": "npm:^0.10.0-alpha.4"
-    "@helium/tuktuk-idls": "npm:^0.1.1"
+    "@helium/tuktuk-idls": "npm:^0.1.2"
     js-sha256: "npm:^0.11.0"
-  checksum: 10/7d1d34dcab75a3e545209ee6caa333a4f328fb3cae4b8ad218bb781e5e970856e3b8a6b0b3f95decc2f6b5d67e738db85031bed3619ff7aa0c01a92a5867c805
+  checksum: 10/371fcf7fe4a35b482e4ff9ca967f7efa7f4a9befdea74a171a9bf3648a676f993b79131f64c5484ca922df2327a9120344fe671e5518eb98597d2fe576cc41dc
   languageName: node
   linkType: hard
 
@@ -13795,7 +13795,7 @@ __metadata:
     "@helium/automation-hooks": "npm:0.14.3"
     "@helium/blockchain-api": "npm:0.18.0"
     "@helium/circuit-breaker-sdk": "npm:0.12.2"
-    "@helium/cron-sdk": "npm:0.1.1"
+    "@helium/cron-sdk": "npm:0.1.2"
     "@helium/crypto-react-native": "npm:^5.0.4"
     "@helium/currency-utils": "npm:0.12.3"
     "@helium/data-credits-sdk": "npm:0.13.2"
@@ -13820,8 +13820,8 @@ __metadata:
     "@helium/sus": "npm:0.12.2"
     "@helium/transactions": "npm:^5.0.4"
     "@helium/treasury-management-sdk": "npm:0.12.2"
-    "@helium/tuktuk-idls": "npm:0.1.1"
-    "@helium/tuktuk-sdk": "npm:0.1.1"
+    "@helium/tuktuk-idls": "npm:0.1.2"
+    "@helium/tuktuk-sdk": "npm:0.1.2"
     "@helium/voter-stake-registry-hooks": "npm:0.14.3"
     "@helium/voter-stake-registry-sdk": "npm:0.13.2"
     "@helium/wallet-link": "npm:^5.0.4"
