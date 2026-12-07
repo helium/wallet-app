@@ -39,6 +39,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
 import { Edge } from 'react-native-safe-area-context'
 import { VoteOption } from './VoteOption'
+import { registrarAcceptsProposal } from './logic/proposalNamespace'
 import {
   GovernanceNavigationProp,
   GovernanceStackParamList,
@@ -229,6 +230,13 @@ export const ProposalScreen = () => {
   const completed = endTs && endTs.toNumber() <= Date.now().valueOf() / 1000
   const noVotingPower = !loading && (!votingPower || votingPower.isZero())
   const voted = !voteMutPending && didVote?.some((n) => n)
+  const foreignProposal =
+    !!registrar &&
+    !!proposal &&
+    !registrarAcceptsProposal({
+      registrarNamespace: registrar.proposalNamespace,
+      proposalNamespace: proposal.namespace,
+    })
   const showVoteResults =
     derivedState !== 'cancelled' &&
     (voted ||
@@ -442,45 +450,58 @@ export const ProposalScreen = () => {
                     padding="m"
                     marginTop="m"
                   >
-                    <Text variant="body2" color="primaryText">
-                      {t('gov.proposals.toVote', {
-                        maxChoicesPerVoter: proposal?.maxChoicesPerVoter,
-                        choicesLength: proposal?.choices.length,
-                      })}
-                    </Text>
-                    <Box flexDirection="row" alignItems="center">
-                      <Box
-                        borderBottomColor="white"
-                        opacity={0.5}
-                        borderBottomWidth={1}
-                        flex={1}
-                      />
-                      <Text color="white" opacity={0.5} p="m" variant="body2">
-                        OR
+                    {foreignProposal ? (
+                      <Text variant="body2" color="primaryText">
+                        {t('gov.proposals.foreignProposal')}
                       </Text>
-                      <Box
-                        borderBottomColor="white"
-                        opacity={0.5}
-                        borderBottomWidth={1}
-                        flex={1}
-                      />
-                    </Box>
-                    <Text variant="body2" color="primaryText">
-                      {t('gov.proposals.assignProxy')}
-                    </Text>
-                    <ButtonPressable
-                      fontSize={16}
-                      height={48}
-                      backgroundColor="black500"
-                      LeadingComponent={
-                        <BrowseProxies width={18} height={18} />
-                      }
-                      borderRadius="round"
-                      mt="m"
-                      onPress={handleBrowseProxies}
-                      padding="s"
-                      title={t('gov.assignProxy.browseProxies')}
-                    />
+                    ) : (
+                      <>
+                        <Text variant="body2" color="primaryText">
+                          {t('gov.proposals.toVote', {
+                            maxChoicesPerVoter: proposal?.maxChoicesPerVoter,
+                            choicesLength: proposal?.choices.length,
+                          })}
+                        </Text>
+                        <Box flexDirection="row" alignItems="center">
+                          <Box
+                            borderBottomColor="white"
+                            opacity={0.5}
+                            borderBottomWidth={1}
+                            flex={1}
+                          />
+                          <Text
+                            color="white"
+                            opacity={0.5}
+                            p="m"
+                            variant="body2"
+                          >
+                            OR
+                          </Text>
+                          <Box
+                            borderBottomColor="white"
+                            opacity={0.5}
+                            borderBottomWidth={1}
+                            flex={1}
+                          />
+                        </Box>
+                        <Text variant="body2" color="primaryText">
+                          {t('gov.proposals.assignProxy')}
+                        </Text>
+                        <ButtonPressable
+                          fontSize={16}
+                          height={48}
+                          backgroundColor="black500"
+                          LeadingComponent={
+                            <BrowseProxies width={18} height={18} />
+                          }
+                          borderRadius="round"
+                          mt="m"
+                          onPress={handleBrowseProxies}
+                          padding="s"
+                          title={t('gov.assignProxy.browseProxies')}
+                        />
+                      </>
+                    )}
                   </Box>
                   <Box flexGrow={1} justifyContent="center" mt="m" gap="ms">
                     {showError && (
@@ -496,30 +517,37 @@ export const ProposalScreen = () => {
                       </Box>
                     )}
                     <Box flex={1} flexDirection="column" gap="m">
-                      {votingResults.results?.map((r) => (
-                        <Box
-                          backgroundColor="surfaceSecondary"
-                          borderRadius="l"
-                          padding="xs"
-                        >
-                          <VoteOption
-                            voters={voters?.[r.index] || []}
-                            key={r.name}
-                            voting={
-                              currVote === r.index &&
-                              (voteMutPending || relinquishMutPending)
-                            }
-                            option={r}
-                            didVote={didVote?.[r.index]}
-                            canVote={canVote(r.index) ?? false}
-                            canRelinquishVote={
-                              canRelinquishVote(r.index) ?? false
-                            }
-                            onVote={handleVote(r)}
-                            onRelinquishVote={handleRelinquish(r)}
-                          />
-                        </Box>
-                      ))}
+                      {/* TODO(security-batch): on a foreign proposal the owner can
+                          only relinquish, through relinquish_vote_v1. Offer
+                          relinquish_foreign_vote_v0 when blockchain-api builds it. */}
+                      {votingResults.results
+                        ?.filter((r) => !foreignProposal || didVote?.[r.index])
+                        .map((r) => (
+                          <Box
+                            backgroundColor="surfaceSecondary"
+                            borderRadius="l"
+                            padding="xs"
+                          >
+                            <VoteOption
+                              voters={voters?.[r.index] || []}
+                              key={r.name}
+                              voting={
+                                currVote === r.index &&
+                                (voteMutPending || relinquishMutPending)
+                              }
+                              option={r}
+                              didVote={didVote?.[r.index]}
+                              canVote={
+                                !foreignProposal && (canVote(r.index) ?? false)
+                              }
+                              canRelinquishVote={
+                                canRelinquishVote(r.index) ?? false
+                              }
+                              onVote={handleVote(r)}
+                              onRelinquishVote={handleRelinquish(r)}
+                            />
+                          </Box>
+                        ))}
                     </Box>
                   </Box>
                 </>

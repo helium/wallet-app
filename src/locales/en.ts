@@ -1576,6 +1576,8 @@ export default {
         'To vote, click on any option. To remove your vote, click the option again. Vote for up to {{maxChoicesPerVoter}} of {{choicesLength}} options.',
       assignProxy:
         "Assign your votes to a trusted proxy if you don't want to vote directly. You can override any active votes anytime - your vote takes precedence over a proxy.",
+      foreignProposal:
+        'This proposal is from another organization. You cannot vote on it with these positions. You can remove a vote that you cast before.',
     },
     transactions: {
       assignProxy: 'Assign Proxy',
