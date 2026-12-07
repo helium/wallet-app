@@ -778,6 +778,7 @@ const SwapScreen = () => {
           requote: () => requoteRef.current?.(),
           setError: setTransactionError,
           quoteExpiredMessage: t('errors.swap.quoteExpired'),
+          transactionTooLargeMessage: t('errors.swap.transactionTooLarge'),
         })
       }
     }

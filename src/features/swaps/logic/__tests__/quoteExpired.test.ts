@@ -49,6 +49,7 @@ describe('isQuoteExpiredError', () => {
 
 describe('handleSwapError', () => {
   const quoteExpiredMessage = 'Price changed'
+  const transactionTooLargeMessage = 'Swap too large'
 
   it('re-quotes and shows the price-changed message on a quote-expired error', async () => {
     const requote = jest.fn(() => Promise.resolve())
@@ -59,6 +60,7 @@ describe('handleSwapError', () => {
       requote,
       setError,
       quoteExpiredMessage,
+      transactionTooLargeMessage,
     })
 
     expect(requote).toHaveBeenCalledTimes(1)
@@ -79,6 +81,7 @@ describe('handleSwapError', () => {
       requote,
       setError: jest.fn(),
       quoteExpiredMessage,
+      transactionTooLargeMessage,
     }).then(() => {
       settled = true
     })
@@ -99,6 +102,7 @@ describe('handleSwapError', () => {
       requote: () => undefined,
       setError,
       quoteExpiredMessage,
+      transactionTooLargeMessage,
     })
 
     expect(setError).not.toHaveBeenCalled()
@@ -113,10 +117,33 @@ describe('handleSwapError', () => {
       requote,
       setError,
       quoteExpiredMessage,
+      transactionTooLargeMessage,
     })
 
     expect(requote).not.toHaveBeenCalled()
     expect(setError).toHaveBeenCalledWith('Swap tx not generated')
+  })
+
+  it('shows the too-large message and does not re-quote when the route does not fit one transaction', async () => {
+    const requote = jest.fn(() => Promise.resolve())
+    const setError = jest.fn()
+
+    await handleSwapError({
+      error: Object.assign(
+        new Error(
+          'Jupiter found no route for this swap that fits one transaction (1300 bytes, limit 1232)',
+        ),
+        { code: 'TRANSACTION_TOO_LARGE' },
+      ),
+      requote,
+      setError,
+      quoteExpiredMessage,
+      transactionTooLargeMessage,
+    })
+
+    expect(requote).not.toHaveBeenCalled()
+    expect(setError).toHaveBeenCalledTimes(1)
+    expect(setError).toHaveBeenCalledWith(transactionTooLargeMessage)
   })
 })
 
