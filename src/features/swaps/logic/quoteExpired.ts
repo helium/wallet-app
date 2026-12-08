@@ -1,6 +1,6 @@
 // blockchain-api refuses swap.getInstructions when the rebuilt route pays out
-// less than the quote promised. It sends QUOTE_EXPIRED. Servers before
-// blockchain-api 0.22.0 send BAD_REQUEST with a "Quote expired" message.
+// less than the quote promised. It sends QUOTE_EXPIRED. Some servers send
+// BAD_REQUEST with a "Quote expired" message.
 export const isQuoteExpiredError = (error: unknown): boolean => {
   if (!(error instanceof Error)) return false
   const { code } = error as { code?: unknown }

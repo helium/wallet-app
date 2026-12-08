@@ -29,7 +29,7 @@ describe('isQuoteExpiredError', () => {
     expect(isQuoteExpiredError(error)).toBe(true)
   })
 
-  it('matches the BAD_REQUEST quote-expired message of a server before 0.22.0', () => {
+  it('matches the BAD_REQUEST quote-expired message that some servers send', () => {
     const error = Object.assign(expiredError(), { code: 'BAD_REQUEST' })
     expect(isQuoteExpiredError(error)).toBe(true)
   })

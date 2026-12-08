@@ -313,8 +313,6 @@ export const ProposalScreen = () => {
         )
         refetchState()
       } else {
-        // TODO(security-batch): the text for a clock read that failed is a
-        // product decision.
         Toast.show(
           t(
             freshUnixNow === undefined
