@@ -711,7 +711,7 @@ export const PositionCard = ({
                     hasPressedState={false}
                   />
                 )}
-                {hasActiveVotes && (
+                {hasActiveVotes && !position.isProxiedToMe && (
                   <ListItem
                     key="relinquish"
                     title={t('gov.positions.relinquish')}
