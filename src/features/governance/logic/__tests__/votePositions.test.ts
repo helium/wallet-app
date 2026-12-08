@@ -1,10 +1,11 @@
-import { Keypair, PublicKey } from '@solana/web3.js'
+import { Keypair, PublicKey, SYSVAR_CLOCK_PUBKEY } from '@solana/web3.js'
 import BN from 'bn.js'
 import {
   canRelinquishChoice,
   canVoteChoice,
   positionsToRelinquish,
   positionsToVote,
+  readSolanaUnixNow,
   relinquishRemovesEveryChoice,
   SentPosition,
   unixSeconds,
@@ -109,6 +110,59 @@ describe('positionsToVote', () => {
   })
 })
 
+// The clock sysvar account: slot, epoch start time, epoch, leader schedule
+// epoch and unix time. Each field has 8 bytes.
+const clockAccount = (unixTime: number) => {
+  const data = Buffer.alloc(40)
+  data.writeBigUInt64LE(BigInt(412_000_000), 0)
+  data.writeBigInt64LE(BigInt(unixTime - 90_000), 8)
+  data.writeBigUInt64LE(BigInt(953), 16)
+  data.writeBigUInt64LE(BigInt(954), 24)
+  data.writeBigInt64LE(BigInt(unixTime), 32)
+  return { data }
+}
+
+const clockConnection = (unixTime: number) => ({
+  getAccountInfo: async (address: PublicKey) =>
+    address.equals(SYSVAR_CLOCK_PUBKEY) ? clockAccount(unixTime) : null,
+})
+
+const failedConnection = {
+  getAccountInfo: async (): Promise<null> => {
+    throw new Error('failed to fetch')
+  },
+}
+
+describe('readSolanaUnixNow', () => {
+  it('gives the unix time of the clock sysvar account', async () => {
+    expect(await readSolanaUnixNow(clockConnection(1_800_000_123))).toBe(
+      1_800_000_123,
+    )
+  })
+
+  it('gives no time when the read fails', async () => {
+    expect(await readSolanaUnixNow(failedConnection)).toBeUndefined()
+  })
+
+  it('gives no time when the account is missing', async () => {
+    expect(
+      await readSolanaUnixNow({ getAccountInfo: async () => null }),
+    ).toBeUndefined()
+  })
+
+  it('gives no time when the account does not hold a clock', async () => {
+    expect(
+      await readSolanaUnixNow({
+        getAccountInfo: async () => ({ data: Buffer.alloc(8) }),
+      }),
+    ).toBeUndefined()
+  })
+
+  it('gives no time without a connection', async () => {
+    expect(await readSolanaUnixNow(undefined)).toBeUndefined()
+  })
+})
+
 describe('positionsToRelinquish', () => {
   it('sends a position that the wallet owns', () => {
     const position = ownedPosition()
@@ -141,6 +195,30 @@ describe('positionsToRelinquish', () => {
     expect(
       positionsToRelinquish({ positions: [position], unixNow: undefined }),
     ).toEqual([])
+  })
+
+  it('sends the owned positions and no proxied position when the clock read fails', async () => {
+    const mine = ownedPosition()
+    const current = proxiedPosition({ expirationTime: NOW + 60 })
+
+    expect(
+      positionsToRelinquish({
+        positions: [mine, current],
+        unixNow: await readSolanaUnixNow(failedConnection),
+      }),
+    ).toEqual([{ mint: mine.mint, held: 'owned' }])
+  })
+
+  it('sends a position proxied to the wallet that is current at the time of the clock read', async () => {
+    const current = proxiedPosition({ expirationTime: NOW + 60 })
+    const expired = proxiedPosition({ expirationTime: NOW - 60 })
+
+    expect(
+      positionsToRelinquish({
+        positions: [current, expired],
+        unixNow: await readSolanaUnixNow(clockConnection(NOW)),
+      }),
+    ).toEqual([{ mint: current.mint, held: 'proxied' }])
   })
 
   it('sends a position that the wallet proxied to a next voter while the proxy is current', () => {

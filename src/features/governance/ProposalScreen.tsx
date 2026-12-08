@@ -27,7 +27,7 @@ import {
   useRelinquishVoteMutation,
 } from '@hooks/useGovernanceMutations'
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native'
-import { PublicKey } from '@solana/web3.js'
+import { Connection, PublicKey } from '@solana/web3.js'
 import { useAccountStorage } from '@storage/AccountStorageProvider'
 import { useGovernance } from '@storage/GovernanceProvider'
 import globalStyles from '@theme/globalStyles'
@@ -41,6 +41,7 @@ import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
 import { Edge } from 'react-native-safe-area-context'
+import { useSolana } from '../../solana/SolanaProvider'
 import { VoteOption } from './VoteOption'
 import { proposalOrigin } from './logic/proposalNamespace'
 import {
@@ -48,6 +49,7 @@ import {
   canVoteChoice,
   positionsToRelinquish,
   positionsToVote,
+  readSolanaUnixNow,
   relinquishRemovesEveryChoice,
   unixSeconds,
 } from './logic/votePositions'
@@ -137,6 +139,7 @@ export const ProposalScreen = () => {
     'proxyMarkerV0'
   >(proxyMarkerKey, 'proxyMarkerV0')
   const unixNow = useSolanaUnixNow(60 * 5 * 1000)
+  const { connection } = useSolana()
 
   const { error: markdownErr, result: markdown } = useAsync(async () => {
     if (proposal && proposal.uri) {
@@ -247,12 +250,28 @@ export const ProposalScreen = () => {
   }
 
   const handleRelinquish = (choice: VoteChoiceWithMeta) => async () => {
-    if (canRelinquish(choice.index)) {
-      setCurrVote(choice.index)
+    if (!canRelinquish(choice.index)) return
+    setCurrVote(choice.index)
+    // The screen clock can be 5 minutes old. Build the list again from the
+    // time on the Solana clock now, read without the account cache.
+    const sent = positionsToRelinquish({
+      positions: positions || [],
+      unixNow: await readSolanaUnixNow(
+        connection && new Connection(connection.rpcEndpoint),
+      ),
+    })
+    if (
+      canRelinquishChoice({
+        choice: choice.index,
+        sent,
+        markers: voteMarkers,
+        proxyMarkerChoices: proxyMarker?.choices || [],
+      })
+    ) {
       await doRelinquish(
         {
           proposalKey: proposalKey.toBase58(),
-          positionMints: relinquishPositions.map((p) => p.mint.toBase58()),
+          positionMints: sent.map((p) => p.mint.toBase58()),
           choice: choice.index,
         },
         {
@@ -261,7 +280,7 @@ export const ProposalScreen = () => {
             relinquishRemovesEveryChoice({
               origin,
               choice: choice.index,
-              sent: relinquishPositions,
+              sent,
               markers: voteMarkers,
             })
               ? 'gov.proposals.relinquishEveryChoice'

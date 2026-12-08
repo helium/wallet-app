@@ -1,4 +1,4 @@
-import { PublicKey } from '@solana/web3.js'
+import { Commitment, PublicKey, SYSVAR_CLOCK_PUBKEY } from '@solana/web3.js'
 import BN from 'bn.js'
 import { ProposalOrigin } from './proposalNamespace'
 
@@ -7,6 +7,36 @@ export type UnixSeconds = number & { readonly unit: 'UnixSeconds' }
 
 export const unixSeconds = (seconds: number): UnixSeconds =>
   seconds as UnixSeconds
+
+type ClockConnection = {
+  getAccountInfo: (
+    address: PublicKey,
+    commitment?: Commitment,
+  ) => Promise<{ data: Buffer } | null>
+}
+
+// unix_timestamp is the fifth 8-byte field of the clock sysvar account.
+const CLOCK_UNIX_TIMESTAMP_OFFSET = 32
+
+// The time in the clock sysvar account that the connection gives. It gives no
+// time when the read fails.
+export const readSolanaUnixNow = async (
+  connection: ClockConnection | undefined,
+): Promise<UnixSeconds | undefined> => {
+  try {
+    const clock = await connection?.getAccountInfo(
+      SYSVAR_CLOCK_PUBKEY,
+      'confirmed',
+    )
+    return clock && clock.data.length >= CLOCK_UNIX_TIMESTAMP_OFFSET + 8
+      ? unixSeconds(
+          Number(clock.data.readBigInt64LE(CLOCK_UNIX_TIMESTAMP_OFFSET)),
+        )
+      : undefined
+  } catch {
+    return undefined
+  }
+}
 
 // A position that blockchain-api accepts from the wallet in governance.vote
 // and governance.relinquishVote: the wallet owns it, or the wallet holds a
