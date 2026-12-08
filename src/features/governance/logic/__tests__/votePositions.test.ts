@@ -3,6 +3,7 @@ import BN from 'bn.js'
 import {
   canRelinquishChoice,
   positionsToSend,
+  relinquishRemovesEveryChoice,
   SentPosition,
   unixSeconds,
 } from '../votePositions'
@@ -184,6 +185,79 @@ describe('canRelinquishChoice', () => {
         sent: [sent('owned')],
         markers: [],
         proxyMarkerChoices: [],
+      }),
+    ).toBe(false)
+  })
+})
+
+// On a foreign proposal blockchain-api builds relinquish_foreign_vote_v0 for an
+// owned position. It removes every choice of the position.
+describe('relinquishRemovesEveryChoice', () => {
+  it('is true on a foreign proposal when the owned position voted for more than one choice', () => {
+    const position = sent('owned')
+
+    expect(
+      relinquishRemovesEveryChoice({
+        origin: 'foreign',
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [0, 1] }],
+      }),
+    ).toBe(true)
+  })
+
+  it('is false on a foreign proposal when the owned position voted only for the choice', () => {
+    const position = sent('owned')
+
+    expect(
+      relinquishRemovesEveryChoice({
+        origin: 'foreign',
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [1] }],
+      }),
+    ).toBe(false)
+  })
+
+  it('is false on a proposal of the registrar namespace', () => {
+    const position = sent('owned')
+
+    expect(
+      relinquishRemovesEveryChoice({
+        origin: 'own',
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [0, 1] }],
+      }),
+    ).toBe(false)
+  })
+
+  it('is false when the position with more than one choice did not vote for the choice', () => {
+    const position = sent('owned')
+    const other = sent('owned')
+
+    expect(
+      relinquishRemovesEveryChoice({
+        origin: 'foreign',
+        choice: 1,
+        sent: [position, other],
+        markers: [
+          { mint: position.mint, choices: [1] },
+          { mint: other.mint, choices: [0, 2] },
+        ],
+      }),
+    ).toBe(false)
+  })
+
+  it('is false when only a proxied position voted for more than one choice', () => {
+    const position = sent('proxied')
+
+    expect(
+      relinquishRemovesEveryChoice({
+        origin: 'foreign',
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [0, 1] }],
       }),
     ).toBe(false)
   })

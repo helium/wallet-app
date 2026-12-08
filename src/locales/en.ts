@@ -1570,6 +1570,8 @@ export default {
       votes: 'Votes',
       castVoteFor: 'Cast your vote for {{choice}}?',
       relinquishVoteFor: 'Relinquish your vote for {{choice}}?',
+      relinquishEveryChoice:
+        'Relinquish your vote for {{choice}}? This removes every choice that the position voted for.',
       toVote:
         'To vote, click on any option. To remove your vote, click the option again. Vote for up to {{maxChoicesPerVoter}} of {{choicesLength}} options.',
       assignProxy:

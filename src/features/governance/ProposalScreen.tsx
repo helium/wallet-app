@@ -46,6 +46,7 @@ import { proposalOrigin } from './logic/proposalNamespace'
 import {
   canRelinquishChoice,
   positionsToSend,
+  relinquishRemovesEveryChoice,
   unixSeconds,
 } from './logic/votePositions'
 import {
@@ -241,9 +242,17 @@ export const ProposalScreen = () => {
         },
         {
           header: t('gov.transactions.relinquishVote'),
-          message: t('gov.proposals.relinquishVoteFor', {
-            choice: choice.name,
-          }),
+          message: t(
+            relinquishRemovesEveryChoice({
+              origin,
+              choice: choice.index,
+              sent: sentPositions,
+              markers: voteMarkers,
+            })
+              ? 'gov.proposals.relinquishEveryChoice'
+              : 'gov.proposals.relinquishVoteFor',
+            { choice: choice.name },
+          ),
         },
       )
       refetchState()

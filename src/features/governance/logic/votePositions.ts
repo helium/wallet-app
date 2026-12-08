@@ -1,5 +1,6 @@
 import { PublicKey } from '@solana/web3.js'
 import BN from 'bn.js'
+import { ProposalOrigin } from './proposalNamespace'
 
 // Seconds since the Unix epoch on the Solana clock.
 export type UnixSeconds = number & { readonly unit: 'UnixSeconds' }
@@ -76,3 +77,21 @@ export const canRelinquishChoice = ({
   ownedMarkersWithChoice({ choice, sent, markers }).length > 0 ||
   (sent.some((position) => position.held === 'proxied') &&
     proxyMarkerChoices.includes(choice))
+
+// On a foreign proposal blockchain-api relinquishes an owned position with
+// relinquish_foreign_vote_v0, which removes every choice of the position.
+export const relinquishRemovesEveryChoice = ({
+  origin,
+  choice,
+  sent,
+  markers,
+}: {
+  origin: ProposalOrigin
+  choice: number
+  sent: SentPosition[]
+  markers: VoteMarker[]
+}): boolean =>
+  origin === 'foreign' &&
+  ownedMarkersWithChoice({ choice, sent, markers }).some(
+    (marker) => marker.choices.length > 1,
+  )
