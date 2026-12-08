@@ -39,7 +39,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
 import { Edge } from 'react-native-safe-area-context'
 import { VoteOption } from './VoteOption'
-import { registrarAcceptsProposal } from './logic/proposalNamespace'
+import { proposalOrigin } from './logic/proposalNamespace'
 import {
   GovernanceNavigationProp,
   GovernanceStackParamList,
@@ -230,13 +230,7 @@ export const ProposalScreen = () => {
   const completed = endTs && endTs.toNumber() <= Date.now().valueOf() / 1000
   const noVotingPower = !loading && (!votingPower || votingPower.isZero())
   const voted = !voteMutPending && didVote?.some((n) => n)
-  const foreignProposal =
-    !!registrar &&
-    !!proposal &&
-    !registrarAcceptsProposal({
-      registrarNamespace: registrar.proposalNamespace,
-      proposalNamespace: proposal.namespace,
-    })
+  const origin = proposalOrigin({ registrar, proposal })
   const showVoteResults =
     derivedState !== 'cancelled' &&
     (voted ||
@@ -450,7 +444,7 @@ export const ProposalScreen = () => {
                     padding="m"
                     marginTop="m"
                   >
-                    {foreignProposal ? (
+                    {origin === 'foreign' ? (
                       <Text variant="body2" color="primaryText">
                         {t('gov.proposals.foreignProposal')}
                       </Text>
@@ -521,7 +515,9 @@ export const ProposalScreen = () => {
                           only relinquish, through relinquish_vote_v1. Offer
                           relinquish_foreign_vote_v0 when blockchain-api builds it. */}
                       {votingResults.results
-                        ?.filter((r) => !foreignProposal || didVote?.[r.index])
+                        ?.filter(
+                          (r) => origin !== 'foreign' || didVote?.[r.index],
+                        )
                         .map((r) => (
                           <Box
                             backgroundColor="surfaceSecondary"
@@ -538,7 +534,7 @@ export const ProposalScreen = () => {
                               option={r}
                               didVote={didVote?.[r.index]}
                               canVote={
-                                !foreignProposal && (canVote(r.index) ?? false)
+                                origin === 'own' && (canVote(r.index) ?? false)
                               }
                               canRelinquishVote={
                                 canRelinquishVote(r.index) ?? false
