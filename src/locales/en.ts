@@ -24,8 +24,6 @@ export default {
       hntPrice: 'HNT price unavailable, try again',
       hntPriceError: 'HNT price unavailable: {{message}}. Try again.',
       quoteExpired: 'Price changed. Review the new quote and swap again.',
-      transactionTooLarge:
-        'This swap does not fit in one transaction. Try a smaller amount or a different token pair.',
     },
   },
   hotspotOnboarding: {
