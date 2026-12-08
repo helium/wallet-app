@@ -200,8 +200,12 @@ export const ProposalScreen = () => {
     [positions, unixNow],
   )
   const relinquishPositions = useMemo(
-    () => positionsToRelinquish({ positions: positions || [] }),
-    [positions],
+    () =>
+      positionsToRelinquish({
+        positions: positions || [],
+        unixNow: unixNow === undefined ? undefined : unixSeconds(unixNow),
+      }),
+    [positions, unixNow],
   )
   const voteMarkers = useMemo(
     () => (markers || []).flatMap((marker) => marker.info || []),

@@ -113,42 +113,53 @@ describe('positionsToRelinquish', () => {
   it('sends a position that the wallet owns', () => {
     const position = ownedPosition()
 
-    expect(positionsToRelinquish({ positions: [position] })).toEqual([
-      { mint: position.mint, held: 'owned' },
-    ])
+    expect(
+      positionsToRelinquish({ positions: [position], unixNow: NOW }),
+    ).toEqual([{ mint: position.mint, held: 'owned' }])
   })
 
   it('sends a position proxied to the wallet while the proxy is current', () => {
     const position = proxiedPosition({ expirationTime: NOW + 1 })
 
-    expect(positionsToRelinquish({ positions: [position] })).toEqual([
-      { mint: position.mint, held: 'proxied' },
-    ])
+    expect(
+      positionsToRelinquish({ positions: [position], unixNow: NOW }),
+    ).toEqual([{ mint: position.mint, held: 'proxied' }])
   })
 
-  it('sends a position whose proxy to the wallet expired', () => {
-    const position = proxiedPosition({ expirationTime: NOW - 1 })
+  it('does not send a position whose proxy to the wallet expired', () => {
+    const expired = proxiedPosition({ expirationTime: NOW - 1 })
+    const expiresNow = proxiedPosition({ expirationTime: NOW })
 
-    expect(positionsToRelinquish({ positions: [position] })).toEqual([
-      { mint: position.mint, held: 'proxied' },
-    ])
+    expect(
+      positionsToRelinquish({ positions: [expired, expiresNow], unixNow: NOW }),
+    ).toEqual([])
   })
 
-  it('sends a position that the wallet proxied to a next voter', () => {
+  it('does not send a proxied position before the clock loads', () => {
+    const position = proxiedPosition({ expirationTime: NOW + 1 })
+
+    expect(
+      positionsToRelinquish({ positions: [position], unixNow: undefined }),
+    ).toEqual([])
+  })
+
+  it('sends a position that the wallet proxied to a next voter while the proxy is current', () => {
     const position = proxiedPosition({
       expirationTime: NOW + 60,
       nextVoter: Keypair.generate().publicKey,
     })
 
-    expect(positionsToRelinquish({ positions: [position] })).toEqual([
-      { mint: position.mint, held: 'proxied' },
-    ])
+    expect(
+      positionsToRelinquish({ positions: [position], unixNow: NOW }),
+    ).toEqual([{ mint: position.mint, held: 'proxied' }])
   })
 
   it('does not send a proxied position that has no proxy assignment', () => {
     const position = { ...ownedPosition(), isProxiedToMe: true }
 
-    expect(positionsToRelinquish({ positions: [position] })).toEqual([])
+    expect(
+      positionsToRelinquish({ positions: [position], unixNow: NOW }),
+    ).toEqual([])
   })
 })
 
@@ -310,6 +321,19 @@ describe('canRelinquishChoice', () => {
       canRelinquishChoice({
         choice: 1,
         sent: [sent('owned')],
+        markers: [],
+        proxyMarkerChoices: [1],
+      }),
+    ).toBe(false)
+  })
+
+  it('is false when the wallet proxy voted for the choice and every proxy to the wallet expired', () => {
+    const expired = proxiedPosition({ expirationTime: NOW - 1 })
+
+    expect(
+      canRelinquishChoice({
+        choice: 1,
+        sent: positionsToRelinquish({ positions: [expired], unixNow: NOW }),
         markers: [],
         proxyMarkerChoices: [1],
       }),

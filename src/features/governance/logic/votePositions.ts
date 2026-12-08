@@ -45,20 +45,27 @@ export const positionsToVote = ({
   })
 
 // The positions that the wallet sends in governance.relinquishVote. A proxy
-// assignment counts also after its expiration time and also when the wallet
-// proxied the position to a next voter: blockchain-api checks only that the
-// assignment exists. The on-chain program may still refuse an expired
-// assignment. That is not proven.
+// assignment counts only before its expiration time: the relinquish clears only
+// the proxy marker of the wallet, and after the expiration time
+// count_proxy_vote_v0 cannot update the vote of the position or the tally. It
+// does not count while the clock is unknown. It counts also when the wallet
+// proxied the position to a next voter.
 export const positionsToRelinquish = ({
   positions,
+  unixNow,
 }: {
   positions: GovernancePosition[]
+  unixNow: UnixSeconds | undefined
 }): SentPosition[] =>
   positions.flatMap((position): SentPosition[] => {
     if (!position.isProxiedToMe) {
       return [{ mint: position.mint, held: 'owned' }]
     }
-    return position.proxy ? [{ mint: position.mint, held: 'proxied' }] : []
+    const isCurrent =
+      unixNow !== undefined &&
+      !!position.proxy &&
+      position.proxy.expirationTime.gt(new BN(unixNow))
+    return isCurrent ? [{ mint: position.mint, held: 'proxied' }] : []
   })
 
 // The choices that one position voted for on the proposal.
