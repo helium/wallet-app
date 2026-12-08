@@ -511,9 +511,10 @@ export const ProposalScreen = () => {
                       </Box>
                     )}
                     <Box flex={1} flexDirection="column" gap="m">
-                      {/* TODO(security-batch): on a foreign proposal the owner can
-                          only relinquish, through relinquish_vote_v1. Offer
-                          relinquish_foreign_vote_v0 when blockchain-api builds it. */}
+                      {/* On a foreign proposal the owner can only relinquish.
+                          blockchain-api relinquishVote builds
+                          relinquish_foreign_vote_v0, which removes every choice
+                          of the position. */}
                       {votingResults.results
                         ?.filter(
                           (r) => origin !== 'foreign' || didVote?.[r.index],

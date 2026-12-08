@@ -1575,7 +1575,7 @@ export default {
       assignProxy:
         "Assign your votes to a trusted proxy if you don't want to vote directly. You can override any active votes anytime - your vote takes precedence over a proxy.",
       foreignProposal:
-        'This proposal is from another organization. You cannot vote on it with these positions.',
+        'This proposal is from another organization. You cannot vote on it with these positions. You can remove a vote that you cast before.',
     },
     transactions: {
       assignProxy: 'Assign Proxy',
