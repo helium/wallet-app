@@ -13,18 +13,23 @@ export const unixSeconds = (seconds: number): UnixSeconds =>
 // proxy assignment for it.
 export type SentPosition = { mint: PublicKey; held: 'owned' | 'proxied' }
 
-// A proxy assignment counts only before its expiration time, as in
-// voter_stake_registry count_proxy_vote_v0. It does not count while the clock
-// is unknown.
-export const positionsToSend = ({
+// A position of the governance state: the wallet owns it, or it is proxied to
+// the wallet and proxy is the assignment of the wallet.
+type GovernancePosition = {
+  mint: PublicKey
+  isProxiedToMe: boolean
+  proxy?: { expirationTime: BN; nextVoter: PublicKey } | null
+}
+
+// The positions that the wallet sends in governance.vote. A proxy assignment
+// counts only before its expiration time, as in voter_stake_registry
+// count_proxy_vote_v0. It does not count while the clock is unknown. It does
+// not count when the wallet proxied the position to a next voter.
+export const positionsToVote = ({
   positions,
   unixNow,
 }: {
-  positions: {
-    mint: PublicKey
-    isProxiedToMe: boolean
-    proxy?: { expirationTime: BN } | null
-  }[]
+  positions: GovernancePosition[]
   unixNow: UnixSeconds | undefined
 }): SentPosition[] =>
   positions.flatMap((position): SentPosition[] => {
@@ -34,8 +39,26 @@ export const positionsToSend = ({
     const isCurrent =
       unixNow !== undefined &&
       !!position.proxy &&
+      position.proxy.nextVoter.equals(PublicKey.default) &&
       position.proxy.expirationTime.gt(new BN(unixNow))
     return isCurrent ? [{ mint: position.mint, held: 'proxied' }] : []
+  })
+
+// The positions that the wallet sends in governance.relinquishVote. A proxy
+// assignment counts also after its expiration time and also when the wallet
+// proxied the position to a next voter: blockchain-api checks only that the
+// assignment exists. The on-chain program may still refuse an expired
+// assignment. That is not proven.
+export const positionsToRelinquish = ({
+  positions,
+}: {
+  positions: GovernancePosition[]
+}): SentPosition[] =>
+  positions.flatMap((position): SentPosition[] => {
+    if (!position.isProxiedToMe) {
+      return [{ mint: position.mint, held: 'owned' }]
+    }
+    return position.proxy ? [{ mint: position.mint, held: 'proxied' }] : []
   })
 
 // The choices that one position voted for on the proposal.
@@ -58,6 +81,36 @@ const ownedMarkersWithChoice = ({
           position.held === 'owned' && position.mint.equals(marker.mint),
       ),
   )
+
+// Follows blockchain-api governance.vote, which refuses the request when it
+// builds no instruction. It builds one for each owned position that did not
+// vote for the choice and has a free choice. It builds one for the proxy marker
+// of the wallet when the request holds a proxied position and that marker does
+// not have the choice.
+export const canVoteChoice = ({
+  choice,
+  sent,
+  markers,
+  proxyMarkerChoices,
+  maxChoicesPerVoter,
+}: {
+  choice: number
+  sent: SentPosition[]
+  markers: VoteMarker[]
+  proxyMarkerChoices: number[]
+  maxChoicesPerVoter: number
+}): boolean =>
+  sent.some((position) => {
+    if (position.held !== 'owned') return false
+    const marker = markers.find((m) => m.mint.equals(position.mint))
+    return (
+      !marker ||
+      (!marker.choices.includes(choice) &&
+        marker.choices.length < maxChoicesPerVoter)
+    )
+  }) ||
+  (sent.some((position) => position.held === 'proxied') &&
+    !proxyMarkerChoices.includes(choice))
 
 // Follows blockchain-api governance.relinquishVote, which refuses the request
 // when it builds no instruction. It builds one for each owned position that

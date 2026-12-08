@@ -45,7 +45,9 @@ import { VoteOption } from './VoteOption'
 import { proposalOrigin } from './logic/proposalNamespace'
 import {
   canRelinquishChoice,
-  positionsToSend,
+  canVoteChoice,
+  positionsToRelinquish,
+  positionsToVote,
   relinquishRemovesEveryChoice,
   unixSeconds,
 } from './logic/votePositions'
@@ -189,37 +191,46 @@ export const ProposalScreen = () => {
     [proposal],
   )
 
-  const sentPositions = useMemo(
+  const votePositions = useMemo(
     () =>
-      positionsToSend({
+      positionsToVote({
         positions: positions || [],
         unixNow: unixNow === undefined ? undefined : unixSeconds(unixNow),
       }),
     [positions, unixNow],
   )
-  const positionMints = useMemo(
-    () => sentPositions.map((p) => p.mint.toBase58()),
-    [sentPositions],
+  const relinquishPositions = useMemo(
+    () => positionsToRelinquish({ positions: positions || [] }),
+    [positions],
   )
   const voteMarkers = useMemo(
     () => (markers || []).flatMap((marker) => marker.info || []),
     [markers],
   )
+  const canVoteSent = (choice: number) =>
+    (canVote(choice) ?? false) &&
+    canVoteChoice({
+      choice,
+      sent: votePositions,
+      markers: voteMarkers,
+      proxyMarkerChoices: proxyMarker?.choices || [],
+      maxChoicesPerVoter: proposal?.maxChoicesPerVoter || 0,
+    })
   const canRelinquish = (choice: number) =>
     canRelinquishChoice({
       choice,
-      sent: sentPositions,
+      sent: relinquishPositions,
       markers: voteMarkers,
       proxyMarkerChoices: proxyMarker?.choices || [],
     })
 
   const handleVote = (choice: VoteChoiceWithMeta) => async () => {
-    if (canVote(choice.index)) {
+    if (canVoteSent(choice.index)) {
       setCurrVote(choice.index)
       await castVote(
         {
           proposalKey: proposalKey.toBase58(),
-          positionMints,
+          positionMints: votePositions.map((p) => p.mint.toBase58()),
           choice: choice.index,
         },
         {
@@ -237,7 +248,7 @@ export const ProposalScreen = () => {
       await doRelinquish(
         {
           proposalKey: proposalKey.toBase58(),
-          positionMints,
+          positionMints: relinquishPositions.map((p) => p.mint.toBase58()),
           choice: choice.index,
         },
         {
@@ -246,7 +257,7 @@ export const ProposalScreen = () => {
             relinquishRemovesEveryChoice({
               origin,
               choice: choice.index,
-              sent: sentPositions,
+              sent: relinquishPositions,
               markers: voteMarkers,
             })
               ? 'gov.proposals.relinquishEveryChoice'
@@ -576,9 +587,7 @@ export const ProposalScreen = () => {
                               }
                               option={r}
                               didVote={didVote?.[r.index]}
-                              canVote={
-                                origin === 'own' && (canVote(r.index) ?? false)
-                              }
+                              canVote={origin === 'own' && canVoteSent(r.index)}
                               canRelinquishVote={canRelinquish(r.index)}
                               onVote={handleVote(r)}
                               onRelinquishVote={handleRelinquish(r)}

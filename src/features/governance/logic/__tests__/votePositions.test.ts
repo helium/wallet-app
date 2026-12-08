@@ -1,8 +1,10 @@
-import { Keypair } from '@solana/web3.js'
+import { Keypair, PublicKey } from '@solana/web3.js'
 import BN from 'bn.js'
 import {
   canRelinquishChoice,
-  positionsToSend,
+  canVoteChoice,
+  positionsToRelinquish,
+  positionsToVote,
   relinquishRemovesEveryChoice,
   SentPosition,
   unixSeconds,
@@ -16,17 +18,23 @@ const ownedPosition = () => ({
   proxy: null,
 })
 
-const proxiedPosition = ({ expirationTime }: { expirationTime: number }) => ({
+const proxiedPosition = ({
+  expirationTime,
+  nextVoter = PublicKey.default,
+}: {
+  expirationTime: number
+  nextVoter?: PublicKey
+}) => ({
   mint: Keypair.generate().publicKey,
   isProxiedToMe: true,
-  proxy: { expirationTime: new BN(expirationTime) },
+  proxy: { expirationTime: new BN(expirationTime), nextVoter },
 })
 
-describe('positionsToSend', () => {
+describe('positionsToVote', () => {
   it('sends a position that the wallet owns', () => {
     const position = ownedPosition()
 
-    expect(positionsToSend({ positions: [position], unixNow: NOW })).toEqual([
+    expect(positionsToVote({ positions: [position], unixNow: NOW })).toEqual([
       { mint: position.mint, held: 'owned' },
     ])
   })
@@ -34,7 +42,7 @@ describe('positionsToSend', () => {
   it('sends a position proxied to the wallet while the proxy is current', () => {
     const position = proxiedPosition({ expirationTime: NOW + 1 })
 
-    expect(positionsToSend({ positions: [position], unixNow: NOW })).toEqual([
+    expect(positionsToVote({ positions: [position], unixNow: NOW })).toEqual([
       { mint: position.mint, held: 'proxied' },
     ])
   })
@@ -44,7 +52,7 @@ describe('positionsToSend', () => {
     const expiresNow = proxiedPosition({ expirationTime: NOW })
 
     expect(
-      positionsToSend({ positions: [expired, expiresNow], unixNow: NOW }),
+      positionsToVote({ positions: [expired, expiresNow], unixNow: NOW }),
     ).toEqual([])
   })
 
@@ -52,25 +60,39 @@ describe('positionsToSend', () => {
     const position = proxiedPosition({ expirationTime: NOW + 1 })
 
     expect(
-      positionsToSend({ positions: [position], unixNow: undefined }),
+      positionsToVote({ positions: [position], unixNow: undefined }),
     ).toEqual([])
   })
 
   it('does not send a proxied position that has no proxy assignment', () => {
     const position = { ...ownedPosition(), isProxiedToMe: true }
 
-    expect(positionsToSend({ positions: [position], unixNow: NOW })).toEqual([])
+    expect(positionsToVote({ positions: [position], unixNow: NOW })).toEqual([])
   })
 
   it('sends an owned position that the owner proxied to another wallet', () => {
     const position = {
       ...ownedPosition(),
-      proxy: { expirationTime: new BN(NOW - 1) },
+      proxy: {
+        expirationTime: new BN(NOW - 1),
+        nextVoter: Keypair.generate().publicKey,
+      },
     }
 
     expect(
-      positionsToSend({ positions: [position], unixNow: undefined }),
+      positionsToVote({ positions: [position], unixNow: undefined }),
     ).toEqual([{ mint: position.mint, held: 'owned' }])
+  })
+
+  it('does not send a position that the wallet proxied to a next voter', () => {
+    const forwarded = proxiedPosition({
+      expirationTime: NOW + 60,
+      nextVoter: Keypair.generate().publicKey,
+    })
+
+    expect(positionsToVote({ positions: [forwarded], unixNow: NOW })).toEqual(
+      [],
+    )
   })
 
   it('sends the owned positions and only the current proxied positions', () => {
@@ -79,7 +101,7 @@ describe('positionsToSend', () => {
     const expired = proxiedPosition({ expirationTime: NOW - 60 })
 
     expect(
-      positionsToSend({ positions: [mine, current, expired], unixNow: NOW }),
+      positionsToVote({ positions: [mine, current, expired], unixNow: NOW }),
     ).toEqual([
       { mint: mine.mint, held: 'owned' },
       { mint: current.mint, held: 'proxied' },
@@ -87,9 +109,160 @@ describe('positionsToSend', () => {
   })
 })
 
+describe('positionsToRelinquish', () => {
+  it('sends a position that the wallet owns', () => {
+    const position = ownedPosition()
+
+    expect(positionsToRelinquish({ positions: [position] })).toEqual([
+      { mint: position.mint, held: 'owned' },
+    ])
+  })
+
+  it('sends a position proxied to the wallet while the proxy is current', () => {
+    const position = proxiedPosition({ expirationTime: NOW + 1 })
+
+    expect(positionsToRelinquish({ positions: [position] })).toEqual([
+      { mint: position.mint, held: 'proxied' },
+    ])
+  })
+
+  it('sends a position whose proxy to the wallet expired', () => {
+    const position = proxiedPosition({ expirationTime: NOW - 1 })
+
+    expect(positionsToRelinquish({ positions: [position] })).toEqual([
+      { mint: position.mint, held: 'proxied' },
+    ])
+  })
+
+  it('sends a position that the wallet proxied to a next voter', () => {
+    const position = proxiedPosition({
+      expirationTime: NOW + 60,
+      nextVoter: Keypair.generate().publicKey,
+    })
+
+    expect(positionsToRelinquish({ positions: [position] })).toEqual([
+      { mint: position.mint, held: 'proxied' },
+    ])
+  })
+
+  it('does not send a proxied position that has no proxy assignment', () => {
+    const position = { ...ownedPosition(), isProxiedToMe: true }
+
+    expect(positionsToRelinquish({ positions: [position] })).toEqual([])
+  })
+})
+
 const sent = (held: SentPosition['held']): SentPosition => ({
   mint: Keypair.generate().publicKey,
   held,
+})
+
+// blockchain-api vote refuses with ALL_POSITIONS_SKIPPED when it builds no
+// instruction. These tests follow its rule.
+describe('canVoteChoice', () => {
+  it('is true when an owned position has no vote marker', () => {
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [sent('owned')],
+        markers: [],
+        proxyMarkerChoices: [],
+        maxChoicesPerVoter: 1,
+      }),
+    ).toBe(true)
+  })
+
+  it('is true when an owned position voted for another choice and has a free choice', () => {
+    const position = sent('owned')
+
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [0] }],
+        proxyMarkerChoices: [],
+        maxChoicesPerVoter: 2,
+      }),
+    ).toBe(true)
+  })
+
+  it('is false when the owned position voted for the choice', () => {
+    const position = sent('owned')
+
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [1] }],
+        proxyMarkerChoices: [],
+        maxChoicesPerVoter: 2,
+      }),
+    ).toBe(false)
+  })
+
+  it('is false when the owned position has no free choice', () => {
+    const position = sent('owned')
+
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [0] }],
+        proxyMarkerChoices: [],
+        maxChoicesPerVoter: 1,
+      }),
+    ).toBe(false)
+  })
+
+  it('is true when a proxied position is sent and the wallet proxy did not vote for the choice', () => {
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [sent('proxied')],
+        markers: [],
+        proxyMarkerChoices: [0],
+        maxChoicesPerVoter: 2,
+      }),
+    ).toBe(true)
+  })
+
+  it('is false when a proxied position is sent and the wallet proxy voted for the choice', () => {
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [sent('proxied')],
+        markers: [],
+        proxyMarkerChoices: [1],
+        maxChoicesPerVoter: 2,
+      }),
+    ).toBe(false)
+  })
+
+  it('is false when the owned positions voted for the choice and no proxied position is sent', () => {
+    const position = sent('owned')
+
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [position],
+        markers: [{ mint: position.mint, choices: [1] }],
+        proxyMarkerChoices: [],
+        maxChoicesPerVoter: 2,
+      }),
+    ).toBe(false)
+  })
+
+  it('is false when no position is sent', () => {
+    expect(
+      canVoteChoice({
+        choice: 1,
+        sent: [],
+        markers: [],
+        proxyMarkerChoices: [],
+        maxChoicesPerVoter: 2,
+      }),
+    ).toBe(false)
+  })
 })
 
 // blockchain-api relinquishVote refuses with "No votes to relinquish" when it
