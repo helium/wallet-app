@@ -71,10 +71,10 @@ export const ProposalScreen = () => {
   const navigation = useNavigation<GovernanceNavigationProp>()
   const { upsertAccount, currentAccount } = useAccountStorage()
   const [currVote, setCurrVote] = useState(0)
-  const [relinquishLocked, setRelinquishLocked] = useState(false)
+  const [submitLocked, setSubmitLocked] = useState(false)
   // The state reaches a tap only after the next render. The ref stops a second
   // tap before that render.
-  const relinquishLock = useRef(false)
+  const submitLock = useRef(false)
   const [submitUnixNow, setSubmitUnixNow] = useState<UnixSeconds>()
   const safeEdges = useMemo(() => ['bottom'] as Edge[], [])
   const backEdges = useMemo(() => ['top'] as Edge[], [])
@@ -243,8 +243,11 @@ export const ProposalScreen = () => {
     })
 
   const handleVote = (choice: VoteChoiceWithMeta) => async () => {
-    if (canVoteSent(choice.index)) {
-      setCurrVote(choice.index)
+    if (submitLock.current || !canVoteSent(choice.index)) return
+    submitLock.current = true
+    setCurrVote(choice.index)
+    setSubmitLocked(true)
+    try {
       await castVote(
         {
           proposalKey: proposalKey.toBase58(),
@@ -257,14 +260,17 @@ export const ProposalScreen = () => {
         },
       )
       refetchState()
+    } finally {
+      submitLock.current = false
+      setSubmitLocked(false)
     }
   }
 
   const handleRelinquish = (choice: VoteChoiceWithMeta) => async () => {
-    if (relinquishLock.current || !canRelinquish(choice.index)) return
-    relinquishLock.current = true
+    if (submitLock.current || !canRelinquish(choice.index)) return
+    submitLock.current = true
     setCurrVote(choice.index)
-    setRelinquishLocked(true)
+    setSubmitLocked(true)
     try {
       // The screen clock can be 5 minutes old. Build the list again from the
       // time on the Solana clock now, read without the account cache.
@@ -318,8 +324,8 @@ export const ProposalScreen = () => {
         )
       }
     } finally {
-      relinquishLock.current = false
-      setRelinquishLocked(false)
+      submitLock.current = false
+      setSubmitLocked(false)
     }
   }
 
@@ -638,13 +644,17 @@ export const ProposalScreen = () => {
                                 currVote === r.index &&
                                 (voteMutPending ||
                                   relinquishMutPending ||
-                                  relinquishLocked)
+                                  submitLocked)
                               }
                               option={r}
                               didVote={didVote?.[r.index]}
-                              canVote={origin === 'own' && canVoteSent(r.index)}
+                              canVote={
+                                origin === 'own' &&
+                                !submitLocked &&
+                                canVoteSent(r.index)
+                              }
                               canRelinquishVote={
-                                !relinquishLocked && canRelinquish(r.index)
+                                !submitLocked && canRelinquish(r.index)
                               }
                               onVote={handleVote(r)}
                               onRelinquishVote={handleRelinquish(r)}
