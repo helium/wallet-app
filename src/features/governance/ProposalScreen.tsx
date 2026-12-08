@@ -8,17 +8,20 @@ import { Markdown } from '@components/Markdown'
 import SafeAreaBox from '@components/SafeAreaBox'
 import Text from '@components/Text'
 import TouchableOpacityBox from '@components/TouchableOpacityBox'
-import { useMint } from '@helium/helium-react-hooks'
+import {
+  useAnchorAccount,
+  useMint,
+  useSolanaUnixNow,
+} from '@helium/helium-react-hooks'
+import { VoterStakeRegistry } from '@helium/idls/lib/types/voter_stake_registry'
 import {
   useProposal,
   useProposalConfig,
   useResolutionSettings,
 } from '@helium/modular-governance-hooks'
-import {
-  useRegistrar,
-  useRelinquishVote,
-  useVote,
-} from '@helium/voter-stake-registry-hooks'
+import { useRegistrar, useVote } from '@helium/voter-stake-registry-hooks'
+import { proxyVoteMarkerKey } from '@helium/voter-stake-registry-sdk'
+import { useCurrentWallet } from '@hooks/useCurrentWallet'
 import {
   useVoteMutation,
   useRelinquishVoteMutation,
@@ -40,6 +43,11 @@ import { ScrollView } from 'react-native'
 import { Edge } from 'react-native-safe-area-context'
 import { VoteOption } from './VoteOption'
 import { proposalOrigin } from './logic/proposalNamespace'
+import {
+  canRelinquishChoice,
+  positionsToSend,
+  unixSeconds,
+} from './logic/votePositions'
 import {
   GovernanceNavigationProp,
   GovernanceStackParamList,
@@ -115,8 +123,17 @@ export const ProposalScreen = () => {
     }
   }, [hasSeen])
 
-  const { didVote, canVote, voters } = useVote(proposalKey)
-  const { canRelinquishVote } = useRelinquishVote(proposalKey)
+  const { didVote, canVote, voters, markers } = useVote(proposalKey)
+  const wallet = useCurrentWallet()
+  const proxyMarkerKey = useMemo(
+    () => wallet && proxyVoteMarkerKey(wallet, proposalKey)[0],
+    [wallet, proposalKey],
+  )
+  const { info: proxyMarker } = useAnchorAccount<
+    VoterStakeRegistry,
+    'proxyMarkerV0'
+  >(proxyMarkerKey, 'proxyMarkerV0')
+  const unixNow = useSolanaUnixNow(60 * 5 * 1000)
 
   const { error: markdownErr, result: markdown } = useAsync(async () => {
     if (proposal && proposal.uri) {
@@ -171,13 +188,29 @@ export const ProposalScreen = () => {
     [proposal],
   )
 
-  const positionMints = useMemo(
+  const sentPositions = useMemo(
     () =>
-      positions
-        ?.filter((p) => !p.isProxiedToMe)
-        .map((p) => p.mint.toBase58()) || [],
-    [positions],
+      positionsToSend({
+        positions: positions || [],
+        unixNow: unixNow === undefined ? undefined : unixSeconds(unixNow),
+      }),
+    [positions, unixNow],
   )
+  const positionMints = useMemo(
+    () => sentPositions.map((p) => p.mint.toBase58()),
+    [sentPositions],
+  )
+  const voteMarkers = useMemo(
+    () => (markers || []).flatMap((marker) => marker.info || []),
+    [markers],
+  )
+  const canRelinquish = (choice: number) =>
+    canRelinquishChoice({
+      choice,
+      sent: sentPositions,
+      markers: voteMarkers,
+      proxyMarkerChoices: proxyMarker?.choices || [],
+    })
 
   const handleVote = (choice: VoteChoiceWithMeta) => async () => {
     if (canVote(choice.index)) {
@@ -198,7 +231,7 @@ export const ProposalScreen = () => {
   }
 
   const handleRelinquish = (choice: VoteChoiceWithMeta) => async () => {
-    if (canRelinquishVote(choice.index)) {
+    if (canRelinquish(choice.index)) {
       setCurrVote(choice.index)
       await doRelinquish(
         {
@@ -537,9 +570,7 @@ export const ProposalScreen = () => {
                               canVote={
                                 origin === 'own' && (canVote(r.index) ?? false)
                               }
-                              canRelinquishVote={
-                                canRelinquishVote(r.index) ?? false
-                              }
+                              canRelinquishVote={canRelinquish(r.index)}
                               onVote={handleVote(r)}
                               onRelinquishVote={handleRelinquish(r)}
                             />
