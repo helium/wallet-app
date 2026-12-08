@@ -32,6 +32,12 @@ export const VoteOption = ({
   onRelinquishVote?: () => Promise<void>
 } & BoxProps<Theme>) => {
   const colors = useColors()
+  // eslint-disable-next-line no-nested-ternary
+  const onPress = canVote
+    ? onVote
+    : canRelinquishVote
+    ? onRelinquishVote
+    : undefined
 
   return (
     <TouchableOpacityBox
@@ -41,10 +47,9 @@ export const VoteOption = ({
       borderRadius="m"
       backgroundColor="surfaceSecondary"
       {...boxProps}
-      onPress={
-        // eslint-disable-next-line no-nested-ternary
-        canVote ? onVote : canRelinquishVote ? onRelinquishVote : undefined
-      }
+      onPress={onPress}
+      disabled={!onPress}
+      opacity={onPress || voting ? 1 : 0.5}
     >
       <Box flexDirection="row">
         {!voting ? (
