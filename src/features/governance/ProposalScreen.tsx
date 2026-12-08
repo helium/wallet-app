@@ -36,7 +36,7 @@ import { humanReadable } from '@utils/formatting'
 import { getDerivedProposalState } from '@utils/governanceUtils'
 import axios from 'axios'
 import BN from 'bn.js'
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
@@ -72,6 +72,9 @@ export const ProposalScreen = () => {
   const { upsertAccount, currentAccount } = useAccountStorage()
   const [currVote, setCurrVote] = useState(0)
   const [relinquishLocked, setRelinquishLocked] = useState(false)
+  // The state reaches a tap only after the next render. The ref stops a second
+  // tap before that render.
+  const relinquishLock = useRef(false)
   const [submitUnixNow, setSubmitUnixNow] = useState<UnixSeconds>()
   const safeEdges = useMemo(() => ['bottom'] as Edge[], [])
   const backEdges = useMemo(() => ['top'] as Edge[], [])
@@ -258,7 +261,8 @@ export const ProposalScreen = () => {
   }
 
   const handleRelinquish = (choice: VoteChoiceWithMeta) => async () => {
-    if (relinquishLocked || !canRelinquish(choice.index)) return
+    if (relinquishLock.current || !canRelinquish(choice.index)) return
+    relinquishLock.current = true
     setCurrVote(choice.index)
     setRelinquishLocked(true)
     try {
@@ -314,6 +318,7 @@ export const ProposalScreen = () => {
         )
       }
     } finally {
+      relinquishLock.current = false
       setRelinquishLocked(false)
     }
   }
