@@ -1,5 +1,6 @@
 import { Commitment, PublicKey, SYSVAR_CLOCK_PUBKEY } from '@solana/web3.js'
 import BN from 'bn.js'
+import { withTimeout } from '../../../utils/oraclePrice'
 import { ProposalOrigin } from './proposalNamespace'
 
 // Seconds since the Unix epoch on the Solana clock.
@@ -7,6 +8,16 @@ export type UnixSeconds = number & { readonly unit: 'UnixSeconds' }
 
 export const unixSeconds = (seconds: number): UnixSeconds =>
   seconds as UnixSeconds
+
+// The later of two readings of the Solana clock.
+export const laterUnixNow = (
+  a: UnixSeconds | undefined,
+  b: UnixSeconds | undefined,
+): UnixSeconds | undefined => {
+  if (a === undefined) return b
+  if (b === undefined) return a
+  return a > b ? a : b
+}
 
 type ClockConnection = {
   getAccountInfo: (
@@ -18,16 +29,21 @@ type ClockConnection = {
 // unix_timestamp is the fifth 8-byte field of the clock sysvar account.
 const CLOCK_UNIX_TIMESTAMP_OFFSET = 32
 
+const CLOCK_READ_TIMEOUT = 1000 * 5 // 5 seconds
+
 // The time in the clock sysvar account that the connection gives. It gives no
-// time when the read fails.
+// time when the read fails or does not answer before the timeout.
 export const readSolanaUnixNow = async (
   connection: ClockConnection | undefined,
 ): Promise<UnixSeconds | undefined> => {
   try {
-    const clock = await connection?.getAccountInfo(
-      SYSVAR_CLOCK_PUBKEY,
-      'confirmed',
-    )
+    const clock =
+      connection &&
+      (await withTimeout(
+        connection.getAccountInfo(SYSVAR_CLOCK_PUBKEY, 'confirmed'),
+        CLOCK_READ_TIMEOUT,
+        'The clock read timed out',
+      ))
     return clock && clock.data.length >= CLOCK_UNIX_TIMESTAMP_OFFSET + 8
       ? unixSeconds(
           Number(clock.data.readBigInt64LE(CLOCK_UNIX_TIMESTAMP_OFFSET)),

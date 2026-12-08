@@ -41,12 +41,15 @@ import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
 import { Edge } from 'react-native-safe-area-context'
+import Toast from 'react-native-simple-toast'
 import { useSolana } from '../../solana/SolanaProvider'
 import { VoteOption } from './VoteOption'
 import { proposalOrigin } from './logic/proposalNamespace'
 import {
+  UnixSeconds,
   canRelinquishChoice,
   canVoteChoice,
+  laterUnixNow,
   positionsToRelinquish,
   positionsToVote,
   readSolanaUnixNow,
@@ -68,6 +71,8 @@ export const ProposalScreen = () => {
   const navigation = useNavigation<GovernanceNavigationProp>()
   const { upsertAccount, currentAccount } = useAccountStorage()
   const [currVote, setCurrVote] = useState(0)
+  const [relinquishLocked, setRelinquishLocked] = useState(false)
+  const [submitUnixNow, setSubmitUnixNow] = useState<UnixSeconds>()
   const safeEdges = useMemo(() => ['bottom'] as Edge[], [])
   const backEdges = useMemo(() => ['top'] as Edge[], [])
   const proposalKey = useMemo(
@@ -206,9 +211,12 @@ export const ProposalScreen = () => {
     () =>
       positionsToRelinquish({
         positions: positions || [],
-        unixNow: unixNow === undefined ? undefined : unixSeconds(unixNow),
+        unixNow: laterUnixNow(
+          unixNow === undefined ? undefined : unixSeconds(unixNow),
+          submitUnixNow,
+        ),
       }),
-    [positions, unixNow],
+    [positions, unixNow, submitUnixNow],
   )
   const voteMarkers = useMemo(
     () => (markers || []).flatMap((marker) => marker.info || []),
@@ -250,46 +258,63 @@ export const ProposalScreen = () => {
   }
 
   const handleRelinquish = (choice: VoteChoiceWithMeta) => async () => {
-    if (!canRelinquish(choice.index)) return
+    if (relinquishLocked || !canRelinquish(choice.index)) return
     setCurrVote(choice.index)
-    // The screen clock can be 5 minutes old. Build the list again from the
-    // time on the Solana clock now, read without the account cache.
-    const sent = positionsToRelinquish({
-      positions: positions || [],
-      unixNow: await readSolanaUnixNow(
+    setRelinquishLocked(true)
+    try {
+      // The screen clock can be 5 minutes old. Build the list again from the
+      // time on the Solana clock now, read without the account cache.
+      const freshUnixNow = await readSolanaUnixNow(
         connection && new Connection(connection.rpcEndpoint),
-      ),
-    })
-    if (
-      canRelinquishChoice({
-        choice: choice.index,
-        sent,
-        markers: voteMarkers,
-        proxyMarkerChoices: proxyMarker?.choices || [],
-      })
-    ) {
-      await doRelinquish(
-        {
-          proposalKey: proposalKey.toBase58(),
-          positionMints: sent.map((p) => p.mint.toBase58()),
-          choice: choice.index,
-        },
-        {
-          header: t('gov.transactions.relinquishVote'),
-          message: t(
-            relinquishRemovesEveryChoice({
-              origin,
-              choice: choice.index,
-              sent,
-              markers: voteMarkers,
-            })
-              ? 'gov.proposals.relinquishEveryChoice'
-              : 'gov.proposals.relinquishVoteFor',
-            { choice: choice.name },
-          ),
-        },
       )
-      refetchState()
+      if (freshUnixNow !== undefined) setSubmitUnixNow(freshUnixNow)
+      const sent = positionsToRelinquish({
+        positions: positions || [],
+        unixNow: freshUnixNow,
+      })
+      if (
+        canRelinquishChoice({
+          choice: choice.index,
+          sent,
+          markers: voteMarkers,
+          proxyMarkerChoices: proxyMarker?.choices || [],
+        })
+      ) {
+        await doRelinquish(
+          {
+            proposalKey: proposalKey.toBase58(),
+            positionMints: sent.map((p) => p.mint.toBase58()),
+            choice: choice.index,
+          },
+          {
+            header: t('gov.transactions.relinquishVote'),
+            message: t(
+              relinquishRemovesEveryChoice({
+                origin,
+                choice: choice.index,
+                sent,
+                markers: voteMarkers,
+              })
+                ? 'gov.proposals.relinquishEveryChoice'
+                : 'gov.proposals.relinquishVoteFor',
+              { choice: choice.name },
+            ),
+          },
+        )
+        refetchState()
+      } else {
+        // TODO(security-batch): the text for a clock read that failed is a
+        // product decision.
+        Toast.show(
+          t(
+            freshUnixNow === undefined
+              ? 'gov.proposals.relinquishClockUnknown'
+              : 'gov.proposals.relinquishChanged',
+          ),
+        )
+      }
+    } finally {
+      setRelinquishLocked(false)
     }
   }
 
@@ -606,12 +631,16 @@ export const ProposalScreen = () => {
                               key={r.name}
                               voting={
                                 currVote === r.index &&
-                                (voteMutPending || relinquishMutPending)
+                                (voteMutPending ||
+                                  relinquishMutPending ||
+                                  relinquishLocked)
                               }
                               option={r}
                               didVote={didVote?.[r.index]}
                               canVote={origin === 'own' && canVoteSent(r.index)}
-                              canRelinquishVote={canRelinquish(r.index)}
+                              canRelinquishVote={
+                                !relinquishLocked && canRelinquish(r.index)
+                              }
                               onVote={handleVote(r)}
                               onRelinquishVote={handleRelinquish(r)}
                             />

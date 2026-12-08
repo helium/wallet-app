@@ -3,6 +3,7 @@ import BN from 'bn.js'
 import {
   canRelinquishChoice,
   canVoteChoice,
+  laterUnixNow,
   positionsToRelinquish,
   positionsToVote,
   readSolanaUnixNow,
@@ -160,6 +161,46 @@ describe('readSolanaUnixNow', () => {
 
   it('gives no time without a connection', async () => {
     expect(await readSolanaUnixNow(undefined)).toBeUndefined()
+  })
+
+  describe('with a read that does not answer', () => {
+    beforeEach(() => {
+      jest.useFakeTimers()
+    })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('gives no time after 5 seconds', async () => {
+      let result: number | undefined | 'pending' = 'pending'
+      readSolanaUnixNow({
+        getAccountInfo: () => new Promise<null>(() => undefined),
+      }).then((unixNow) => {
+        result = unixNow
+      })
+
+      await jest.advanceTimersByTimeAsync(4_999)
+      expect(result).toBe('pending')
+      await jest.advanceTimersByTimeAsync(1)
+      expect(result).toBeUndefined()
+    })
+  })
+})
+
+describe('laterUnixNow', () => {
+  it('gives the later of two times', () => {
+    expect(laterUnixNow(NOW, unixSeconds(NOW + 60))).toBe(NOW + 60)
+    expect(laterUnixNow(unixSeconds(NOW + 60), NOW)).toBe(NOW + 60)
+  })
+
+  it('gives the known time when the other time is unknown', () => {
+    expect(laterUnixNow(NOW, undefined)).toBe(NOW)
+    expect(laterUnixNow(undefined, NOW)).toBe(NOW)
+  })
+
+  it('gives no time when both times are unknown', () => {
+    expect(laterUnixNow(undefined, undefined)).toBeUndefined()
   })
 })
 
