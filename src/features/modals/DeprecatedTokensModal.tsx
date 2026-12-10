@@ -35,6 +35,7 @@ import { Platform } from 'react-native'
 import { Edge } from 'react-native-safe-area-context'
 import { useSolana } from '../../solana/SolanaProvider'
 import * as Logger from '../../utils/logger'
+import { handleSwapAllError } from './logic/swapAllError'
 
 const DeprecatedTokensModal: FC = () => {
   const { t } = useTranslation()
@@ -381,8 +382,13 @@ const DeprecatedTokensModal: FC = () => {
       hideModal()
     } catch (err) {
       Logger.error(err)
-      setError((err as Error).message)
-      setProcessing(false)
+      await handleSwapAllError({
+        error: err,
+        refreshEstimate: calculateEstimatedHnt,
+        setError,
+        setProcessing,
+        quoteExpiredMessage: t('errors.swap.quoteExpired'),
+      })
     }
   }, [
     anchorProvider,
@@ -401,6 +407,7 @@ const DeprecatedTokensModal: FC = () => {
     getRoute,
     getSwapTx,
     submitJupiterSwap,
+    calculateEstimatedHnt,
     hideModal,
     t,
   ])

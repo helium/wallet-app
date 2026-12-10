@@ -1570,10 +1570,18 @@ export default {
       votes: 'Votes',
       castVoteFor: 'Cast your vote for {{choice}}?',
       relinquishVoteFor: 'Relinquish your vote for {{choice}}?',
+      relinquishEveryChoice:
+        'Relinquish your vote for {{choice}}? This removes every choice that the position voted for.',
+      relinquishChanged:
+        'Your voting power for this choice changed. The list is updated.',
+      relinquishClockUnknown:
+        'The wallet could not read the network time. Try again.',
       toVote:
         'To vote, click on any option. To remove your vote, click the option again. Vote for up to {{maxChoicesPerVoter}} of {{choicesLength}} options.',
       assignProxy:
         "Assign your votes to a trusted proxy if you don't want to vote directly. You can override any active votes anytime - your vote takes precedence over a proxy.",
+      foreignProposal:
+        'This proposal is from another organization. You cannot vote on it with these positions. You can remove a vote that you cast before.',
     },
     transactions: {
       assignProxy: 'Assign Proxy',

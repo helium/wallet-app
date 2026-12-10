@@ -8,23 +8,26 @@ import { Markdown } from '@components/Markdown'
 import SafeAreaBox from '@components/SafeAreaBox'
 import Text from '@components/Text'
 import TouchableOpacityBox from '@components/TouchableOpacityBox'
-import { useMint } from '@helium/helium-react-hooks'
+import {
+  useAnchorAccount,
+  useMint,
+  useSolanaUnixNow,
+} from '@helium/helium-react-hooks'
+import { VoterStakeRegistry } from '@helium/idls/lib/types/voter_stake_registry'
 import {
   useProposal,
   useProposalConfig,
   useResolutionSettings,
 } from '@helium/modular-governance-hooks'
-import {
-  useRegistrar,
-  useRelinquishVote,
-  useVote,
-} from '@helium/voter-stake-registry-hooks'
+import { useRegistrar, useVote } from '@helium/voter-stake-registry-hooks'
+import { proxyVoteMarkerKey } from '@helium/voter-stake-registry-sdk'
+import { useCurrentWallet } from '@hooks/useCurrentWallet'
 import {
   useVoteMutation,
   useRelinquishVoteMutation,
 } from '@hooks/useGovernanceMutations'
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native'
-import { PublicKey } from '@solana/web3.js'
+import { Connection, PublicKey } from '@solana/web3.js'
 import { useAccountStorage } from '@storage/AccountStorageProvider'
 import { useGovernance } from '@storage/GovernanceProvider'
 import globalStyles from '@theme/globalStyles'
@@ -33,12 +36,26 @@ import { humanReadable } from '@utils/formatting'
 import { getDerivedProposalState } from '@utils/governanceUtils'
 import axios from 'axios'
 import BN from 'bn.js'
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useAsync } from 'react-async-hook'
 import { useTranslation } from 'react-i18next'
 import { ScrollView } from 'react-native'
 import { Edge } from 'react-native-safe-area-context'
+import Toast from 'react-native-simple-toast'
+import { useSolana } from '../../solana/SolanaProvider'
 import { VoteOption } from './VoteOption'
+import { proposalOrigin } from './logic/proposalNamespace'
+import {
+  UnixSeconds,
+  canRelinquishChoice,
+  canVoteChoice,
+  laterUnixNow,
+  positionsToRelinquish,
+  positionsToVote,
+  readSolanaUnixNow,
+  relinquishRemovesEveryChoice,
+  unixSeconds,
+} from './logic/votePositions'
 import {
   GovernanceNavigationProp,
   GovernanceStackParamList,
@@ -54,6 +71,11 @@ export const ProposalScreen = () => {
   const navigation = useNavigation<GovernanceNavigationProp>()
   const { upsertAccount, currentAccount } = useAccountStorage()
   const [currVote, setCurrVote] = useState(0)
+  const [submitLocked, setSubmitLocked] = useState(false)
+  // The state reaches a tap only after the next render. The ref stops a second
+  // tap before that render.
+  const submitLock = useRef(false)
+  const [submitUnixNow, setSubmitUnixNow] = useState<UnixSeconds>()
   const safeEdges = useMemo(() => ['bottom'] as Edge[], [])
   const backEdges = useMemo(() => ['top'] as Edge[], [])
   const proposalKey = useMemo(
@@ -114,8 +136,18 @@ export const ProposalScreen = () => {
     }
   }, [hasSeen])
 
-  const { didVote, canVote, voters } = useVote(proposalKey)
-  const { canRelinquishVote } = useRelinquishVote(proposalKey)
+  const { didVote, canVote, voters, markers } = useVote(proposalKey)
+  const wallet = useCurrentWallet()
+  const proxyMarkerKey = useMemo(
+    () => wallet && proxyVoteMarkerKey(wallet, proposalKey)[0],
+    [wallet, proposalKey],
+  )
+  const { info: proxyMarker } = useAnchorAccount<
+    VoterStakeRegistry,
+    'proxyMarkerV0'
+  >(proxyMarkerKey, 'proxyMarkerV0')
+  const unixNow = useSolanaUnixNow(60 * 5 * 1000)
+  const { connection } = useSolana()
 
   const { error: markdownErr, result: markdown } = useAsync(async () => {
     if (proposal && proposal.uri) {
@@ -170,21 +202,56 @@ export const ProposalScreen = () => {
     [proposal],
   )
 
-  const positionMints = useMemo(
+  const votePositions = useMemo(
     () =>
-      positions
-        ?.filter((p) => !p.isProxiedToMe)
-        .map((p) => p.mint.toBase58()) || [],
-    [positions],
+      positionsToVote({
+        positions: positions || [],
+        unixNow: unixNow === undefined ? undefined : unixSeconds(unixNow),
+      }),
+    [positions, unixNow],
   )
+  const relinquishPositions = useMemo(
+    () =>
+      positionsToRelinquish({
+        positions: positions || [],
+        unixNow: laterUnixNow(
+          unixNow === undefined ? undefined : unixSeconds(unixNow),
+          submitUnixNow,
+        ),
+      }),
+    [positions, unixNow, submitUnixNow],
+  )
+  const voteMarkers = useMemo(
+    () => (markers || []).flatMap((marker) => marker.info || []),
+    [markers],
+  )
+  const canVoteSent = (choice: number) =>
+    (canVote(choice) ?? false) &&
+    canVoteChoice({
+      choice,
+      sent: votePositions,
+      markers: voteMarkers,
+      proxyMarkerChoices: proxyMarker?.choices || [],
+      maxChoicesPerVoter: proposal?.maxChoicesPerVoter || 0,
+    })
+  const canRelinquish = (choice: number) =>
+    canRelinquishChoice({
+      choice,
+      sent: relinquishPositions,
+      markers: voteMarkers,
+      proxyMarkerChoices: proxyMarker?.choices || [],
+    })
 
   const handleVote = (choice: VoteChoiceWithMeta) => async () => {
-    if (canVote(choice.index)) {
-      setCurrVote(choice.index)
+    if (submitLock.current || !canVoteSent(choice.index)) return
+    submitLock.current = true
+    setCurrVote(choice.index)
+    setSubmitLocked(true)
+    try {
       await castVote(
         {
           proposalKey: proposalKey.toBase58(),
-          positionMints,
+          positionMints: votePositions.map((p) => p.mint.toBase58()),
           choice: choice.index,
         },
         {
@@ -193,26 +260,70 @@ export const ProposalScreen = () => {
         },
       )
       refetchState()
+    } finally {
+      submitLock.current = false
+      setSubmitLocked(false)
     }
   }
 
   const handleRelinquish = (choice: VoteChoiceWithMeta) => async () => {
-    if (canRelinquishVote(choice.index)) {
-      setCurrVote(choice.index)
-      await doRelinquish(
-        {
-          proposalKey: proposalKey.toBase58(),
-          positionMints,
-          choice: choice.index,
-        },
-        {
-          header: t('gov.transactions.relinquishVote'),
-          message: t('gov.proposals.relinquishVoteFor', {
-            choice: choice.name,
-          }),
-        },
+    if (submitLock.current || !canRelinquish(choice.index)) return
+    submitLock.current = true
+    setCurrVote(choice.index)
+    setSubmitLocked(true)
+    try {
+      // The screen clock can be 5 minutes old. Build the list again from the
+      // time on the Solana clock now, read without the account cache.
+      const freshUnixNow = await readSolanaUnixNow(
+        connection && new Connection(connection.rpcEndpoint),
       )
-      refetchState()
+      if (freshUnixNow !== undefined) setSubmitUnixNow(freshUnixNow)
+      const sent = positionsToRelinquish({
+        positions: positions || [],
+        unixNow: freshUnixNow,
+      })
+      if (
+        canRelinquishChoice({
+          choice: choice.index,
+          sent,
+          markers: voteMarkers,
+          proxyMarkerChoices: proxyMarker?.choices || [],
+        })
+      ) {
+        await doRelinquish(
+          {
+            proposalKey: proposalKey.toBase58(),
+            positionMints: sent.map((p) => p.mint.toBase58()),
+            choice: choice.index,
+          },
+          {
+            header: t('gov.transactions.relinquishVote'),
+            message: t(
+              relinquishRemovesEveryChoice({
+                origin,
+                choice: choice.index,
+                sent,
+                markers: voteMarkers,
+              })
+                ? 'gov.proposals.relinquishEveryChoice'
+                : 'gov.proposals.relinquishVoteFor',
+              { choice: choice.name },
+            ),
+          },
+        )
+        refetchState()
+      } else {
+        Toast.show(
+          t(
+            freshUnixNow === undefined
+              ? 'gov.proposals.relinquishClockUnknown'
+              : 'gov.proposals.relinquishChanged',
+          ),
+        )
+      }
+    } finally {
+      submitLock.current = false
+      setSubmitLocked(false)
     }
   }
 
@@ -229,6 +340,7 @@ export const ProposalScreen = () => {
   const completed = endTs && endTs.toNumber() <= Date.now().valueOf() / 1000
   const noVotingPower = !loading && (!votingPower || votingPower.isZero())
   const voted = !voteMutPending && didVote?.some((n) => n)
+  const origin = proposalOrigin({ registrar, proposal })
   const showVoteResults =
     derivedState !== 'cancelled' &&
     (voted ||
@@ -442,45 +554,58 @@ export const ProposalScreen = () => {
                     padding="m"
                     marginTop="m"
                   >
-                    <Text variant="body2" color="primaryText">
-                      {t('gov.proposals.toVote', {
-                        maxChoicesPerVoter: proposal?.maxChoicesPerVoter,
-                        choicesLength: proposal?.choices.length,
-                      })}
-                    </Text>
-                    <Box flexDirection="row" alignItems="center">
-                      <Box
-                        borderBottomColor="white"
-                        opacity={0.5}
-                        borderBottomWidth={1}
-                        flex={1}
-                      />
-                      <Text color="white" opacity={0.5} p="m" variant="body2">
-                        OR
+                    {origin === 'foreign' ? (
+                      <Text variant="body2" color="primaryText">
+                        {t('gov.proposals.foreignProposal')}
                       </Text>
-                      <Box
-                        borderBottomColor="white"
-                        opacity={0.5}
-                        borderBottomWidth={1}
-                        flex={1}
-                      />
-                    </Box>
-                    <Text variant="body2" color="primaryText">
-                      {t('gov.proposals.assignProxy')}
-                    </Text>
-                    <ButtonPressable
-                      fontSize={16}
-                      height={48}
-                      backgroundColor="black500"
-                      LeadingComponent={
-                        <BrowseProxies width={18} height={18} />
-                      }
-                      borderRadius="round"
-                      mt="m"
-                      onPress={handleBrowseProxies}
-                      padding="s"
-                      title={t('gov.assignProxy.browseProxies')}
-                    />
+                    ) : (
+                      <>
+                        <Text variant="body2" color="primaryText">
+                          {t('gov.proposals.toVote', {
+                            maxChoicesPerVoter: proposal?.maxChoicesPerVoter,
+                            choicesLength: proposal?.choices.length,
+                          })}
+                        </Text>
+                        <Box flexDirection="row" alignItems="center">
+                          <Box
+                            borderBottomColor="white"
+                            opacity={0.5}
+                            borderBottomWidth={1}
+                            flex={1}
+                          />
+                          <Text
+                            color="white"
+                            opacity={0.5}
+                            p="m"
+                            variant="body2"
+                          >
+                            OR
+                          </Text>
+                          <Box
+                            borderBottomColor="white"
+                            opacity={0.5}
+                            borderBottomWidth={1}
+                            flex={1}
+                          />
+                        </Box>
+                        <Text variant="body2" color="primaryText">
+                          {t('gov.proposals.assignProxy')}
+                        </Text>
+                        <ButtonPressable
+                          fontSize={16}
+                          height={48}
+                          backgroundColor="black500"
+                          LeadingComponent={
+                            <BrowseProxies width={18} height={18} />
+                          }
+                          borderRadius="round"
+                          mt="m"
+                          onPress={handleBrowseProxies}
+                          padding="s"
+                          title={t('gov.assignProxy.browseProxies')}
+                        />
+                      </>
+                    )}
                   </Box>
                   <Box flexGrow={1} justifyContent="center" mt="m" gap="ms">
                     {showError && (
@@ -496,30 +621,44 @@ export const ProposalScreen = () => {
                       </Box>
                     )}
                     <Box flex={1} flexDirection="column" gap="m">
-                      {votingResults.results?.map((r) => (
-                        <Box
-                          backgroundColor="surfaceSecondary"
-                          borderRadius="l"
-                          padding="xs"
-                        >
-                          <VoteOption
-                            voters={voters?.[r.index] || []}
-                            key={r.name}
-                            voting={
-                              currVote === r.index &&
-                              (voteMutPending || relinquishMutPending)
-                            }
-                            option={r}
-                            didVote={didVote?.[r.index]}
-                            canVote={canVote(r.index) ?? false}
-                            canRelinquishVote={
-                              canRelinquishVote(r.index) ?? false
-                            }
-                            onVote={handleVote(r)}
-                            onRelinquishVote={handleRelinquish(r)}
-                          />
-                        </Box>
-                      ))}
+                      {/* On a foreign proposal the owner can only relinquish.
+                          blockchain-api relinquishVote builds
+                          relinquish_foreign_vote_v0, which removes every choice
+                          of the position. */}
+                      {votingResults.results
+                        ?.filter(
+                          (r) => origin !== 'foreign' || didVote?.[r.index],
+                        )
+                        .map((r) => (
+                          <Box
+                            backgroundColor="surfaceSecondary"
+                            borderRadius="l"
+                            padding="xs"
+                          >
+                            <VoteOption
+                              voters={voters?.[r.index] || []}
+                              key={r.name}
+                              voting={
+                                currVote === r.index &&
+                                (voteMutPending ||
+                                  relinquishMutPending ||
+                                  submitLocked)
+                              }
+                              option={r}
+                              didVote={didVote?.[r.index]}
+                              canVote={
+                                origin === 'own' &&
+                                !submitLocked &&
+                                canVoteSent(r.index)
+                              }
+                              canRelinquishVote={
+                                !submitLocked && canRelinquish(r.index)
+                              }
+                              onVote={handleVote(r)}
+                              onRelinquishVote={handleRelinquish(r)}
+                            />
+                          </Box>
+                        ))}
                     </Box>
                   </Box>
                 </>

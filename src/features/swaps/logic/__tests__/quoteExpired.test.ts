@@ -29,7 +29,7 @@ describe('isQuoteExpiredError', () => {
     expect(isQuoteExpiredError(error)).toBe(true)
   })
 
-  it('matches the BAD_REQUEST quote-expired message the server sends today', () => {
+  it('matches the BAD_REQUEST quote-expired message that some servers send', () => {
     const error = Object.assign(expiredError(), { code: 'BAD_REQUEST' })
     expect(isQuoteExpiredError(error)).toBe(true)
   })
@@ -117,6 +117,26 @@ describe('handleSwapError', () => {
 
     expect(requote).not.toHaveBeenCalled()
     expect(setError).toHaveBeenCalledWith('Swap tx not generated')
+  })
+
+  it('shows the server text and does not re-quote when the route does not fit one transaction', async () => {
+    const requote = jest.fn(() => Promise.resolve())
+    const setError = jest.fn()
+    const serverText =
+      'Jupiter found no route for this swap that fits one transaction (1300 bytes, limit 1232)'
+
+    await handleSwapError({
+      error: Object.assign(new Error(serverText), {
+        code: 'TRANSACTION_TOO_LARGE',
+      }),
+      requote,
+      setError,
+      quoteExpiredMessage,
+    })
+
+    expect(requote).not.toHaveBeenCalled()
+    expect(setError).toHaveBeenCalledTimes(1)
+    expect(setError).toHaveBeenCalledWith(serverText)
   })
 })
 
