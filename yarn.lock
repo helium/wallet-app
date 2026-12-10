@@ -2539,19 +2539,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/automation-hooks@npm:0.14.3, @helium/automation-hooks@npm:^0.14.3":
-  version: 0.14.3
-  resolution: "@helium/automation-hooks@npm:0.14.3"
+"@helium/automation-hooks@npm:0.14.4, @helium/automation-hooks@npm:^0.14.4":
+  version: 0.14.4
+  resolution: "@helium/automation-hooks@npm:0.14.4"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/account-fetch-cache": "npm:^0.11.18"
     "@helium/account-fetch-cache-hooks": "npm:^0.11.16"
     "@helium/helium-react-hooks": "npm:^0.12.2"
-    "@helium/hpl-crons-sdk": "npm:^0.15.2"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/lazy-distributor-sdk": "npm:^0.13.2"
-    "@helium/spl-utils": "npm:^0.16.0"
-    "@helium/tuktuk-sdk": "npm:^0.1.1"
+    "@helium/hpl-crons-sdk": "npm:^0.16.0"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/lazy-distributor-sdk": "npm:^0.13.3"
+    "@helium/spl-utils": "npm:^0.16.1"
+    "@helium/tuktuk-sdk": "npm:^0.1.2"
     "@solana/wallet-adapter-base": "npm:^0.9.22"
     "@solana/web3.js": "npm:^1.91.1"
     axios: "npm:^1.9.0"
@@ -2561,31 +2561,31 @@ __metadata:
     "@solana/wallet-adapter-react": ^0.15.32
     react: ^16.8 || ^17 || ^18
     react-dom: ^16.8 || ^17 || ^18
-  checksum: 10/f0c4c62cea994d639085af0749615554773709f6a48cb1b3ce8d13b69cb3a3ae73f803c27a804a4609f2023fd6ef01e1d7d9c01a08311176cba116f03f30ff83
+  checksum: 10/d2b1a57545728907ca210fafafa5058ed7d218ac5ce3dfe08233f14b29098a16113174f243205e1b18167954e41d9b4fc9bdec51826629b11511ddf7b8a49e2c
   languageName: node
   linkType: hard
 
-"@helium/blockchain-api@npm:0.18.0":
-  version: 0.18.0
-  resolution: "@helium/blockchain-api@npm:0.18.0"
+"@helium/blockchain-api@npm:0.22.0":
+  version: 0.22.0
+  resolution: "@helium/blockchain-api@npm:0.22.0"
   dependencies:
     "@orpc/contract": "npm:^1.13.2"
     zod: "npm:^4.3.5"
-  checksum: 10/0b2be6058111a5df6e2a0d812c50bffd589fb379eefeb71553a48640a4355c7fec3f3812be6dc7e4038a7dd0405a0c36d5c1e0b4eeed9872e95af63514f1e506
+  checksum: 10/40676d9043e9de68bfbfdcb1a316020c699dba062a86792fb3ca8d3a0253608ee196be22ec458f4ede6421d386eed21d3bb7f4fde4cd5adb500f158a3fdc92ff
   languageName: node
   linkType: hard
 
-"@helium/circuit-breaker-sdk@npm:0.12.2, @helium/circuit-breaker-sdk@npm:^0.12.2":
-  version: 0.12.2
-  resolution: "@helium/circuit-breaker-sdk@npm:0.12.2"
+"@helium/circuit-breaker-sdk@npm:0.12.3, @helium/circuit-breaker-sdk@npm:^0.12.3":
+  version: 0.12.3
+  resolution: "@helium/circuit-breaker-sdk@npm:0.12.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/c9a9ce78502c9fd2a577ef3b7b3f6b55759d10c53cad617f7b0df603eaaa919bac7e7c67a1473d80cccd4bff0abcd3eb3c4585386527bbeb1dc3784cb53250cc
+  checksum: 10/815fd4e5dfaa3532abd913fecae8c129a72ef0300640c6b3add3998df4af9ecfee26b9bea8c419a9acf2bdcd1da4ca00360976c1e92cae50e2eb20aeee64d709
   languageName: node
   linkType: hard
 
@@ -2603,7 +2603,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/cron-sdk@npm:0.1.2, @helium/cron-sdk@npm:^0.1.1":
+"@helium/cron-sdk@npm:0.1.2, @helium/cron-sdk@npm:^0.1.2":
   version: 0.1.2
   resolution: "@helium/cron-sdk@npm:0.1.2"
   dependencies:
@@ -2672,19 +2672,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/data-credits-sdk@npm:0.13.2":
-  version: 0.13.2
-  resolution: "@helium/data-credits-sdk@npm:0.13.2"
+"@helium/data-credits-sdk@npm:0.13.3":
+  version: 0.13.3
+  resolution: "@helium/data-credits-sdk@npm:0.13.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/circuit-breaker-sdk": "npm:^0.12.2"
-    "@helium/helium-sub-daos-sdk": "npm:^0.13.2"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/circuit-breaker-sdk": "npm:^0.12.3"
+    "@helium/helium-sub-daos-sdk": "npm:^0.13.3"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/0bac4c5e3a63a6def88c78b93c7817d93bf6afd1274411f3e5f6f7140ccca2e8df2069549cbfc12a52cffa23abf244002dd0e7d1d8650d87f1dd05a1833572c4
+  checksum: 10/f09e460bc9e46935b3112ac1a61f6afff834562acd5fc5437a663beb2da3bad72168578f2c2323d7e79494e7bff85f14422309feea7575f5cfeba17f5f4f7872
   languageName: node
   linkType: hard
 
@@ -2706,22 +2706,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/distributor-oracle@npm:0.14.5":
-  version: 0.14.5
-  resolution: "@helium/distributor-oracle@npm:0.14.5"
+"@helium/distributor-oracle@npm:0.15.0":
+  version: 0.15.0
+  resolution: "@helium/distributor-oracle@npm:0.15.0"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@fastify/cors": "npm:^11.0.1"
     "@helium/account-fetch-cache": "npm:^0.11.18"
     "@helium/address": "npm:^4.12.0"
-    "@helium/helium-entity-manager-sdk": "npm:^0.12.2"
-    "@helium/helium-sub-daos-sdk": "npm:^0.13.2"
-    "@helium/hpl-crons-sdk": "npm:^0.15.2"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/lazy-distributor-sdk": "npm:^0.13.2"
-    "@helium/rewards-oracle-sdk": "npm:^0.12.2"
-    "@helium/spl-utils": "npm:^0.16.0"
-    "@helium/tuktuk-sdk": "npm:^0.1.1"
+    "@helium/helium-entity-manager-sdk": "npm:^0.12.3"
+    "@helium/helium-sub-daos-sdk": "npm:^0.13.3"
+    "@helium/hpl-crons-sdk": "npm:^0.16.0"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/lazy-distributor-sdk": "npm:^0.13.3"
+    "@helium/rewards-oracle-sdk": "npm:^0.12.3"
+    "@helium/spl-utils": "npm:^0.16.1"
+    "@helium/tuktuk-sdk": "npm:^0.1.2"
     "@metaplex-foundation/mpl-bubblegum": "npm:^0.7.0"
     "@solana/spl-memo": "npm:^0.2.5"
     "@solana/spl-token": "npm:^0.3.8"
@@ -2739,39 +2739,39 @@ __metadata:
     sequelize: "npm:^6.28.0"
     tweetnacl: "npm:^1.0.3"
     typescript-collections: "npm:^1.3.3"
-  checksum: 10/81f137ddbd94cca1b14f462675ad3e1c1e3492202b69df04c7404683d3130407db33d336e7ffdc13557840a6c4814cf4a6fa042226dbed205ffb3b49089e24b6
+  checksum: 10/eb0c8e849f216b852e3071e9634fa21ef534d29fd4feea65e066305cff7252b5d452114321034a97f99b9b8411f492cb5131d3ef76c66be9934d2e1697bd75a5
   languageName: node
   linkType: hard
 
-"@helium/fanout-sdk@npm:0.12.2":
-  version: 0.12.2
-  resolution: "@helium/fanout-sdk@npm:0.12.2"
+"@helium/fanout-sdk@npm:0.12.3":
+  version: 0.12.3
+  resolution: "@helium/fanout-sdk@npm:0.12.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/f80d8ab6084079a615409e91177064079c81be5407be872367ffa2bc4186281d026a258606f1572db56de5d489841e95d49534705306d018484eae1a9bd6dd02
+  checksum: 10/a2cae3fa7e157597065f5fbbffaa3e57d282072704d37d6f25e64bd085181b33bc8920d072cd070ea8ae8a8524b847691b1db50e849a7be5f96782cd9aa635e1
   languageName: node
   linkType: hard
 
-"@helium/helium-entity-manager-sdk@npm:0.12.2, @helium/helium-entity-manager-sdk@npm:^0.12.2":
-  version: 0.12.2
-  resolution: "@helium/helium-entity-manager-sdk@npm:0.12.2"
+"@helium/helium-entity-manager-sdk@npm:0.12.3, @helium/helium-entity-manager-sdk@npm:^0.12.3":
+  version: 0.12.3
+  resolution: "@helium/helium-entity-manager-sdk@npm:0.12.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/address": "npm:^4.12.0"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/helium-sub-daos-sdk": "npm:^0.13.2"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/no-emit-sdk": "npm:^0.12.2"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/helium-sub-daos-sdk": "npm:^0.13.3"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/no-emit-sdk": "npm:^0.12.3"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
     js-sha256: "npm:^0.9.0"
-  checksum: 10/139ec0f486b4c449559ac7f79f7d169ca2fcc8215f33e1a254d24f45c0ec8fd5e47464f0a01377dfb6a6ca2c7282c4c8c69499e03d053a14cac7f6e2d2796a6e
+  checksum: 10/59c9d9b2ba10568e43a9eda6586045a5cac100308ebc3f9825d27a074a1f0c98adb58a86f4ce5ef3b814f957f9bc1260138aac7d06437f7a06363f150be82a7e
   languageName: node
   linkType: hard
 
@@ -2814,22 +2814,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/helium-sub-daos-sdk@npm:0.13.2, @helium/helium-sub-daos-sdk@npm:^0.13.2":
-  version: 0.13.2
-  resolution: "@helium/helium-sub-daos-sdk@npm:0.13.2"
+"@helium/helium-sub-daos-sdk@npm:0.13.3, @helium/helium-sub-daos-sdk@npm:^0.13.3":
+  version: 0.13.3
+  resolution: "@helium/helium-sub-daos-sdk@npm:0.13.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/circuit-breaker-sdk": "npm:^0.12.2"
-    "@helium/idls": "npm:^0.12.3"
+    "@helium/circuit-breaker-sdk": "npm:^0.12.3"
+    "@helium/idls": "npm:^0.13.0"
     "@helium/nft-proxy-sdk": "npm:^0.1.5-alpha.0"
-    "@helium/no-emit-sdk": "npm:^0.12.2"
-    "@helium/spl-utils": "npm:^0.16.0"
-    "@helium/treasury-management-sdk": "npm:^0.12.2"
-    "@helium/voter-stake-registry-sdk": "npm:^0.13.2"
+    "@helium/no-emit-sdk": "npm:^0.12.3"
+    "@helium/spl-utils": "npm:^0.16.1"
+    "@helium/treasury-management-sdk": "npm:^0.12.3"
+    "@helium/voter-stake-registry-sdk": "npm:^0.13.3"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/3e8fb3472723f3443b0f9acdc25afcdb18eaa9c52a90df5a86de5b6b81b830c61b8d2197bad4932b5759e95ba9238dfe0ca9019d8209bcae4d1c2c4ce658ddcb
+  checksum: 10/5dc3c4f4d0e4093aa9a45c250ee8eed9f3db1fb1042a08f12726fea44e0c234f726492558a88dd1e0743374fd307acd2ef718752d332eff079c7bd8ae1f5c1f9
   languageName: node
   linkType: hard
 
@@ -2865,26 +2865,26 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/hpl-crons-sdk@npm:0.15.2, @helium/hpl-crons-sdk@npm:^0.15.2":
-  version: 0.15.2
-  resolution: "@helium/hpl-crons-sdk@npm:0.15.2"
+"@helium/hpl-crons-sdk@npm:0.16.0, @helium/hpl-crons-sdk@npm:^0.16.0":
+  version: 0.16.0
+  resolution: "@helium/hpl-crons-sdk@npm:0.16.0"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/cron-sdk": "npm:^0.1.1"
-    "@helium/helium-sub-daos-sdk": "npm:^0.13.2"
-    "@helium/idls": "npm:^0.12.3"
+    "@helium/cron-sdk": "npm:^0.1.2"
+    "@helium/helium-sub-daos-sdk": "npm:^0.13.3"
+    "@helium/idls": "npm:^0.13.0"
     "@helium/organization-sdk": "npm:^0.1.5-alpha.0"
     "@helium/proposal-sdk": "npm:^0.1.5-alpha.0"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     "@helium/state-controller-sdk": "npm:^0.1.5-alpha.0"
-    "@helium/tuktuk-sdk": "npm:^0.1.1"
-    "@helium/voter-stake-registry-sdk": "npm:^0.13.2"
+    "@helium/tuktuk-sdk": "npm:^0.1.2"
+    "@helium/voter-stake-registry-sdk": "npm:^0.13.3"
     "@solana/web3.js": "npm:^1.91.1"
     axios: "npm:^1.9.0"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/5bf71ba6c62af3d3aadf74f365d14385ff35fb7020f8c5aaf68f2f2d57685402066e421fabb1bc5ef08af917c3830be220cb5574c4ce95bf68446ad704abc221
+  checksum: 10/a665bb36bd0c1db0fafbe392cdfe6098236ce0fec3c1db60cacb903af41339a1781c7d397e5ef396d0ac7b2ed74d29b0da6a00c7c365ba81fc75d3ea7443c5a4
   languageName: node
   linkType: hard
 
@@ -2903,16 +2903,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/idls@npm:0.12.3, @helium/idls@npm:^0.12.3":
-  version: 0.12.3
-  resolution: "@helium/idls@npm:0.12.3"
+"@helium/idls@npm:0.13.0, @helium/idls@npm:^0.13.0":
+  version: 0.13.0
+  resolution: "@helium/idls@npm:0.13.0"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@solana/web3.js": "npm:^1.91.1"
     bn.js: "npm:^5.2.0"
     borsh: "npm:^0.7.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/6ee2de201d2ea793175bec5294fd8d444046dab0a85f9a8ee98ee4c1a78a795ec6d423665941d6ba54cb6ad36b797d7066da3b96f03dadea086307d0b5023b6d
+  checksum: 10/60d2ff99ccc08ba732dd6097623180f48850a32690896abb37f65de110c9fea90efe55ff632ed6e439349a2c5e34ffebcc015243f8097b1727dcb382ee8a27e9
   languageName: node
   linkType: hard
 
@@ -2929,18 +2929,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/lazy-distributor-sdk@npm:0.13.2, @helium/lazy-distributor-sdk@npm:^0.13.2":
-  version: 0.13.2
-  resolution: "@helium/lazy-distributor-sdk@npm:0.13.2"
+"@helium/lazy-distributor-sdk@npm:0.13.3, @helium/lazy-distributor-sdk@npm:^0.13.3":
+  version: 0.13.3
+  resolution: "@helium/lazy-distributor-sdk@npm:0.13.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/circuit-breaker-sdk": "npm:^0.12.2"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/circuit-breaker-sdk": "npm:^0.12.3"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/f75cfd07e746a8ef81ef39b216d52978012d4b627474b64fbd9b9a41f3993f93f50fc9af840f5fd2482527fbd83151112650c87f0082550cc407a2bd191711f1
+  checksum: 10/c0c937ace5ae87abfb27f4be5f4b32cf3fe310e39ecb446507e6ad3c8682dff3e2a7b211b3b02c50f7b32c4d2630afdccc7c3c2c7ea47c74eefe8ff72a4d6e19
   languageName: node
   linkType: hard
 
@@ -2984,17 +2984,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/no-emit-sdk@npm:0.12.2, @helium/no-emit-sdk@npm:^0.12.2":
-  version: 0.12.2
-  resolution: "@helium/no-emit-sdk@npm:0.12.2"
+"@helium/no-emit-sdk@npm:0.12.3, @helium/no-emit-sdk@npm:^0.12.3":
+  version: 0.12.3
+  resolution: "@helium/no-emit-sdk@npm:0.12.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/d820348ab38bf5f2a1caaf6cd1b0de84f79c20ffe8c8e2b43fcdc8b6e06ec93d4446921490c9170ebcdee388ab0f861ef56da88aab7ea70ab340697b5ee81799
+  checksum: 10/12546890e01dfe9668ddb44d337c03f26fcdb02222d31fa4ea21ee7216cce1915fea92ad1b2da565cef2e7c60fab5bfdca7e60443d03f7bb0b0648e54d202502
   languageName: node
   linkType: hard
 
@@ -3138,23 +3138,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/rewards-oracle-sdk@npm:^0.12.2":
-  version: 0.12.2
-  resolution: "@helium/rewards-oracle-sdk@npm:0.12.2"
+"@helium/rewards-oracle-sdk@npm:^0.12.3":
+  version: 0.12.3
+  resolution: "@helium/rewards-oracle-sdk@npm:0.12.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/b9e91c67b030825312d3de1e542cffdc027ea4f71acc03f0fdc94c49aca1c2b6af46eb1a10676229c0484028f9f7c7d18c814d5347a5efbc560ce0e0875800fe
+  checksum: 10/031ac95e2edd148b37939b19425d90344a37ba07063bdf6fd1497a3a23305a7464c00ab4abe3db3b627b703e91af80b11243aba3fe4a55cc6a28d6c124558c24
   languageName: node
   linkType: hard
 
-"@helium/spl-utils@npm:0.16.0, @helium/spl-utils@npm:^0.16.0":
-  version: 0.16.0
-  resolution: "@helium/spl-utils@npm:0.16.0"
+"@helium/spl-utils@npm:0.16.1, @helium/spl-utils@npm:^0.16.0, @helium/spl-utils@npm:^0.16.1":
+  version: 0.16.1
+  resolution: "@helium/spl-utils@npm:0.16.1"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/account-fetch-cache": "npm:^0.11.18"
@@ -3170,7 +3170,7 @@ __metadata:
     bn.js: "npm:^5.2.0"
     borsh: "npm:^0.7.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/484959541224915a5293e7cfd9c92bae72eaa5ed9072cea0a32c598abe17bbeaf6887f60b48bc90d5a061847537dd1b76903f7509f753907f8598a7892e44d4c
+  checksum: 10/5955d6f3dfbc98b1ff66ade6cd8dbf0043e16fcbdb0a48c6522a099e95976bfcd3e4a3eaaf67d46b8074b24a136b2747f5dccf400b4833e33f233dbaedcafe15
   languageName: node
   linkType: hard
 
@@ -3233,18 +3233,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/treasury-management-sdk@npm:0.12.2, @helium/treasury-management-sdk@npm:^0.12.2":
-  version: 0.12.2
-  resolution: "@helium/treasury-management-sdk@npm:0.12.2"
+"@helium/treasury-management-sdk@npm:0.12.3, @helium/treasury-management-sdk@npm:^0.12.3":
+  version: 0.12.3
+  resolution: "@helium/treasury-management-sdk@npm:0.12.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/circuit-breaker-sdk": "npm:^0.12.2"
-    "@helium/idls": "npm:^0.12.3"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/circuit-breaker-sdk": "npm:^0.12.3"
+    "@helium/idls": "npm:^0.13.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/12961ae6175b657a0a6a050acc8bf53f2ec856bf2ba1194e644f61509a21fe9a369c22956067302c0eff3b70e8d2700afa72760a042a2f622f14cededc37aea4
+  checksum: 10/3bf4dc32d30b01854ad79c96e9592dc018ee9f0eed52d5021f48d744f93d8f1522c67979182684baba9b298a749bdf6e1284a5363adbe68f6de847534a108116
   languageName: node
   linkType: hard
 
@@ -3273,7 +3273,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/tuktuk-sdk@npm:0.1.2, @helium/tuktuk-sdk@npm:^0.1.1, @helium/tuktuk-sdk@npm:^0.1.2":
+"@helium/tuktuk-sdk@npm:0.1.2, @helium/tuktuk-sdk@npm:^0.1.2":
   version: 0.1.2
   resolution: "@helium/tuktuk-sdk@npm:0.1.2"
   dependencies:
@@ -3285,25 +3285,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@helium/voter-stake-registry-hooks@npm:0.14.3":
-  version: 0.14.3
-  resolution: "@helium/voter-stake-registry-hooks@npm:0.14.3"
+"@helium/voter-stake-registry-hooks@npm:0.14.4":
+  version: 0.14.4
+  resolution: "@helium/voter-stake-registry-hooks@npm:0.14.4"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/account-fetch-cache": "npm:^0.11.18"
     "@helium/account-fetch-cache-hooks": "npm:^0.11.16"
-    "@helium/automation-hooks": "npm:^0.14.3"
-    "@helium/circuit-breaker-sdk": "npm:^0.12.2"
+    "@helium/automation-hooks": "npm:^0.14.4"
+    "@helium/circuit-breaker-sdk": "npm:^0.12.3"
     "@helium/helium-react-hooks": "npm:^0.12.2"
-    "@helium/helium-sub-daos-sdk": "npm:^0.13.2"
-    "@helium/hpl-crons-sdk": "npm:^0.15.2"
-    "@helium/idls": "npm:^0.12.3"
+    "@helium/helium-sub-daos-sdk": "npm:^0.13.3"
+    "@helium/hpl-crons-sdk": "npm:^0.16.0"
+    "@helium/idls": "npm:^0.13.0"
     "@helium/modular-governance-hooks": "npm:^0.1.5-alpha.0"
     "@helium/modular-governance-idls": "npm:^0.1.5-alpha.0"
     "@helium/organization-sdk": "npm:^0.1.5-alpha.0"
-    "@helium/spl-utils": "npm:^0.16.0"
-    "@helium/tuktuk-sdk": "npm:^0.1.1"
-    "@helium/voter-stake-registry-sdk": "npm:^0.13.2"
+    "@helium/spl-utils": "npm:^0.16.1"
+    "@helium/tuktuk-sdk": "npm:^0.1.2"
+    "@helium/voter-stake-registry-sdk": "npm:^0.13.3"
     "@solana/wallet-adapter-base": "npm:^0.9.22"
     "@solana/web3.js": "npm:^1.91.1"
     "@tanstack/react-query": "npm:^5.80.0"
@@ -3314,24 +3314,24 @@ __metadata:
     "@solana/wallet-adapter-react": ^0.15.32
     react: ^16.8 || ^17 || ^18
     react-dom: ^16.8 || ^17 || ^18
-  checksum: 10/1a0f5c3cf4588ca2fb9ea0ee2a530623d3107ad396d587148eba19e355e7b38ea9da0f54265f2e5c53a38a701562b4d6929885197e5fe04c4d8b029f1615ce0d
+  checksum: 10/87e1df791629353a1a3549c452a66f824b0a2ac649c08da6e8a4fe3dd8d0fbc77a494aa7da6097ecd22838cb223f82f6467a8ec2cd737ba0687f6c1d8e3982f4
   languageName: node
   linkType: hard
 
-"@helium/voter-stake-registry-sdk@npm:0.13.2":
-  version: 0.13.2
-  resolution: "@helium/voter-stake-registry-sdk@npm:0.13.2"
+"@helium/voter-stake-registry-sdk@npm:0.13.3":
+  version: 0.13.3
+  resolution: "@helium/voter-stake-registry-sdk@npm:0.13.3"
   dependencies:
     "@anchor-lang/core": "npm:^0.31.2"
     "@helium/anchor-resolvers": "npm:^0.12.0"
-    "@helium/idls": "npm:^0.12.3"
+    "@helium/idls": "npm:^0.13.0"
     "@helium/nft-proxy-sdk": "npm:^0.1.5-alpha.0"
-    "@helium/spl-utils": "npm:^0.16.0"
+    "@helium/spl-utils": "npm:^0.16.1"
     "@metaplex-foundation/mpl-token-metadata": "npm:^2.10.0"
     "@solana/spl-token": "npm:^0.3.8"
     bn.js: "npm:^5.2.0"
     bs58: "npm:^4.0.1"
-  checksum: 10/93288ac09ad25faf0208b607619111b19cca8fafbd4ec4e5251bb1c2d6d6fe0e21fcf1b68107ff3b6078405fe84bedb687e0cadc10d9faf5e7b8a1dabcc87af2
+  checksum: 10/e24af86f622fb5f988c19e9b39cd62921cb423bae35ad74ec8e23ef169f8dc752052321cdc159f4686573375cd84ecf259196d82247e82af2988402196a99b71
   languageName: node
   linkType: hard
 
@@ -13792,38 +13792,38 @@ __metadata:
     "@helium/account-fetch-cache": "npm:0.11.18"
     "@helium/account-fetch-cache-hooks": "npm:0.11.16"
     "@helium/address": "npm:^5.0.4"
-    "@helium/automation-hooks": "npm:0.14.3"
-    "@helium/blockchain-api": "npm:0.18.0"
-    "@helium/circuit-breaker-sdk": "npm:0.12.2"
+    "@helium/automation-hooks": "npm:0.14.4"
+    "@helium/blockchain-api": "npm:0.22.0"
+    "@helium/circuit-breaker-sdk": "npm:0.12.3"
     "@helium/cron-sdk": "npm:0.1.2"
     "@helium/crypto-react-native": "npm:^5.0.4"
     "@helium/currency-utils": "npm:0.12.3"
-    "@helium/data-credits-sdk": "npm:0.13.2"
-    "@helium/distributor-oracle": "npm:0.14.5"
-    "@helium/fanout-sdk": "npm:0.12.2"
-    "@helium/helium-entity-manager-sdk": "npm:0.12.2"
+    "@helium/data-credits-sdk": "npm:0.13.3"
+    "@helium/distributor-oracle": "npm:0.15.0"
+    "@helium/fanout-sdk": "npm:0.12.3"
+    "@helium/helium-entity-manager-sdk": "npm:0.12.3"
     "@helium/helium-react-hooks": "npm:0.12.2"
-    "@helium/helium-sub-daos-sdk": "npm:0.13.2"
-    "@helium/hpl-crons-sdk": "npm:0.15.2"
+    "@helium/helium-sub-daos-sdk": "npm:0.13.3"
+    "@helium/hpl-crons-sdk": "npm:0.16.0"
     "@helium/http": "npm:^5.0.4"
-    "@helium/idls": "npm:0.12.3"
-    "@helium/lazy-distributor-sdk": "npm:0.13.2"
+    "@helium/idls": "npm:0.13.0"
+    "@helium/lazy-distributor-sdk": "npm:0.13.3"
     "@helium/modular-governance-hooks": "npm:0.1.6"
     "@helium/modular-governance-idls": "npm:0.1.6"
-    "@helium/no-emit-sdk": "npm:0.12.2"
+    "@helium/no-emit-sdk": "npm:0.12.3"
     "@helium/onboarding": "npm:^5.0.4"
     "@helium/organization-sdk": "npm:0.1.6"
     "@helium/proto-ble": "npm:^5.0.4"
     "@helium/react-native-sdk": "npm:^4.0.4"
-    "@helium/spl-utils": "npm:0.16.0"
+    "@helium/spl-utils": "npm:0.16.1"
     "@helium/state-controller-sdk": "npm:0.1.6"
     "@helium/sus": "npm:0.12.2"
     "@helium/transactions": "npm:^5.0.4"
-    "@helium/treasury-management-sdk": "npm:0.12.2"
+    "@helium/treasury-management-sdk": "npm:0.12.3"
     "@helium/tuktuk-idls": "npm:0.1.2"
     "@helium/tuktuk-sdk": "npm:0.1.2"
-    "@helium/voter-stake-registry-hooks": "npm:0.14.3"
-    "@helium/voter-stake-registry-sdk": "npm:0.13.2"
+    "@helium/voter-stake-registry-hooks": "npm:0.14.4"
+    "@helium/voter-stake-registry-sdk": "npm:0.13.3"
     "@helium/wallet-link": "npm:^5.0.4"
     "@jup-ag/api": "npm:6.0.6"
     "@keystonehq/keystone-sdk": "npm:0.12.3"
