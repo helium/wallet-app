@@ -8,8 +8,8 @@ export const SOLANA_EXPLORER_BASE_URL = 'https://explorer.solana.com'
 export const PUBLIC_API_MAIN_URL = 'https://sharkfed.api.stakejoy.com/v1'
 export const PUBLIC_API_TEST_URL = 'https://testnet-api.helium.wtf/v1'
 
-export const PRIVACY_POLICY = 'https://wallet.helium.com/privacy-policy'
-export const TERMS_OF_SERVICE = 'https://wallet.helium.com/terms-of-service'
+export const PRIVACY_POLICY = 'https://www.helium.com/legal/privacy'
+export const TERMS_OF_SERVICE = 'https://www.helium.com/legal/website-terms'
 
 type UrlType = 'block' | 'txn' | 'account' | 'validator' | 'hotspot'
 
