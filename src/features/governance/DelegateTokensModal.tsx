@@ -10,12 +10,10 @@ import TouchableOpacityBox from '@components/TouchableOpacityBox'
 import { Portal } from '@gorhom/portal'
 import {
   SubDaoWithMeta,
-  useDataBurnSplit,
   useSubDaoDelegationSplit,
   useSubDaos,
 } from '@helium/voter-stake-registry-hooks'
 import { useGovernance } from '@storage/GovernanceProvider'
-import { humanReadable } from '@utils/solanaUtils'
 import BN from 'bn.js'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -49,23 +47,12 @@ export const DelegateTokensModal = ({
   const [transactionError, setTransactionError] = useState()
   const backEdges = useMemo(() => ['top'] as Edge[], [])
   const { voteService } = useGovernance()
-  const { data: revData } = useDataBurnSplit({
-    voteService,
-  })
-  const {
-    iot: iotDataUsageRev,
-    mobile: mobileDataUsageRev,
-    loading: revLoading,
-  } = revData || {}
   const { data: delegationData, isLoading: delegationLoading } =
     useSubDaoDelegationSplit({
       voteService,
     })
   const { iot: iotDelegation, mobile: mobileDelegation } = delegationData || {}
 
-  const totalDataUsage = useMemo(() => {
-    return Number(mobileDataUsageRev) + Number(iotDataUsageRev)
-  }, [mobileDataUsageRev, iotDataUsageRev])
   const totalVetokens = useMemo(() => {
     if (mobileDelegation && iotDelegation) {
       return new BN(mobileDelegation).add(new BN(iotDelegation))
@@ -91,14 +78,6 @@ export const DelegateTokensModal = ({
       )
     }
   }, [iotDelegation, totalVetokens])
-
-  const mobileDataUsagePercentage = useMemo(() => {
-    return (Number(mobileDataUsageRev) / totalDataUsage) * 100
-  }, [mobileDataUsageRev, totalDataUsage])
-
-  const iotDataUsagePercentage = useMemo(() => {
-    return (Number(iotDataUsageRev) / totalDataUsage) * 100
-  }, [iotDataUsageRev, totalDataUsage])
 
   useEffect(() => {
     if (error) {
@@ -184,47 +163,25 @@ export const DelegateTokensModal = ({
                     </Text>
                   </Box>
 
-                  {!revLoading &&
-                    !delegationLoading &&
-                    mobileDataUsageRev &&
-                    iotDataUsageRev &&
+                  {!delegationLoading &&
                     mobileDelegationPercentage &&
                     iotDelegationPercentage && (
                       <Box marginTop="l" marginBottom="l">
                         <SplitBar
-                          title={t('gov.automation.networkRevenue')}
-                          leftValue={`$${humanReadable(
-                            new BN(mobileDataUsageRev.toFixed(0)),
-                            0,
-                          )}`}
-                          rightValue={`$${humanReadable(
-                            new BN(iotDataUsageRev.toFixed(0)),
-                            0,
-                          )}`}
-                          leftPercentage={mobileDataUsagePercentage}
-                          rightPercentage={iotDataUsagePercentage}
+                          title={t('gov.automation.delegationSplit')}
+                          leftValue={`${
+                            mobileDelegationPercentage?.toFixed(1) || '0.0'
+                          }%`}
+                          rightValue={`${
+                            iotDelegationPercentage?.toFixed(1) || '0.0'
+                          }%`}
+                          leftPercentage={mobileDelegationPercentage || 0}
+                          rightPercentage={iotDelegationPercentage || 0}
                           leftColor="mobileBlue"
                           rightColor="iotGreen"
                           leftLabel="Mobile"
-                          rightLabel="IoT"
+                          rightLabel="IOT"
                         />
-                        <Box marginTop="s">
-                          <SplitBar
-                            title={t('gov.automation.delegationSplit')}
-                            leftValue={`${
-                              mobileDelegationPercentage?.toFixed(1) || '0.0'
-                            }%`}
-                            rightValue={`${
-                              iotDelegationPercentage?.toFixed(1) || '0.0'
-                            }%`}
-                            leftPercentage={mobileDelegationPercentage || 0}
-                            rightPercentage={iotDelegationPercentage || 0}
-                            leftColor="mobileBlue"
-                            rightColor="iotGreen"
-                            leftLabel="Mobile"
-                            rightLabel="IOT"
-                          />
-                        </Box>
                       </Box>
                     )}
                 </>
